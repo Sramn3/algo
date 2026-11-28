@@ -411,13 +411,16 @@
                 </div>
 
                 <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3">
+                    <!-- Hidden Username for Apple Keychain Account Mapping -->
+                    <input type="text" name="username" id="login-username" value="siva_algo_master" autocomplete="username webauthn" class="hidden" readonly>
+
                     <div>
-                        <input type="password" id="login-pin-input" placeholder="••••" autocomplete="current-password" class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none font-mono text-center tracking-widest text-lg">
-                        <p class="text-[11px] text-gray-500 mt-1 text-center">Fallback Master PIN: <span class="font-mono text-cyan-400 font-bold">1234</span></p>
+                        <input type="password" name="password" id="login-pin-input" placeholder="••••" autocomplete="current-password webauthn" class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none font-mono text-center tracking-widest text-lg">
+                        <p class="text-[11px] text-gray-500 mt-1 text-center">Apple Passwords & Fallback PIN: <span class="font-mono text-cyan-400 font-bold">1234</span></p>
                     </div>
 
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold text-xs border border-gray-700 transition flex items-center justify-center gap-1.5">
-                        <i class="fas fa-key text-[10px]"></i> பின் (PIN) மூலம் உள்நுழைக
+                        <i class="fas fa-key text-[10px]"></i> உள்நுழைக (Enter)
                     </button>
                 </form>
             </div>

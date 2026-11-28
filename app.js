@@ -142,7 +142,26 @@ window.openLoginModal = function() {
     const input = document.getElementById('login-pin-input');
     if (input) {
         input.value = '';
-        setTimeout(() => input.focus(), 100);
+        setTimeout(() => {
+            input.focus();
+            // Automatically prompt Apple FaceID / Passkey on modal open
+            if (window.PublicKeyCredential && PublicKeyCredential.isConditionalMediationAvailable) {
+                PublicKeyCredential.isConditionalMediationAvailable().then(avail => {
+                    if (avail) {
+                        navigator.credentials.get({
+                            mediation: 'conditional',
+                            publicKey: {
+                                challenge: new Uint8Array(32),
+                                timeout: 60000,
+                                userVerification: 'preferred'
+                            }
+                        }).then(cred => {
+                            if (cred) authenticateWithFaceID();
+                        }).catch(() => {});
+                    }
+                });
+            }
+        }, 150);
     }
 };
 
