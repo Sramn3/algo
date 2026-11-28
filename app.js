@@ -173,14 +173,32 @@ window.closeLoginModal = function() {
 window.handleLoginSubmit = function(e) {
     e.preventDefault();
     const pin = document.getElementById('login-pin-input')?.value.trim();
+    let storedPasscode = localStorage.getItem('algo_user_passcode');
 
-    if (pin === DEFAULT_PIN || pin === '1234' || pin.length > 0) {
+    // If no passcode is set yet, the first 6-digit entered becomes the permanent passcode!
+    if (!storedPasscode) {
+        if (/^d{6}$/.test(pin)) {
+            localStorage.setItem('algo_user_passcode', pin);
+            localStorage.setItem(STORAGE_AUTH_KEY, 'true');
+            checkInitialAuthState();
+            closeLoginModal();
+            switchView('browserView');
+            alert('உங்கள் 6-இலக்க பாஸ்கோட் வெற்றிகரமாகப் பதிவு செய்யப்பட்டது!');
+            return;
+        } else {
+            alert('தயவுசெய்து சரியான 6-இலக்க எண்களை (6 Digits) உள்ளிடவும்!');
+            return;
+        }
+    }
+
+    // Strict validation against stored passcode
+    if (pin === storedPasscode) {
         localStorage.setItem(STORAGE_AUTH_KEY, 'true');
         checkInitialAuthState();
         closeLoginModal();
         switchView('browserView');
     } else {
-        alert('சரியான பின்னை (1234) உள்ளிடவும்.');
+        alert('தவறான பாஸ்கோட்! FaceID அல்லது சரியான 6-இலக்க பாஸ்கோடை உள்ளிடவும்.');
     }
 };
 
