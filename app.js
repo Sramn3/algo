@@ -173,32 +173,17 @@ window.closeLoginModal = function() {
 window.handleLoginSubmit = function(e) {
     e.preventDefault();
     const inputVal = document.getElementById('login-pin-input')?.value.trim();
-    let storedKey = localStorage.getItem('algo_user_passcode');
 
-    // First time login: Whatever Apple Passwords or User enters (numbers, letters, or complex passcodes)
-    // is permanently locked as the authorized master key!
-    if (!storedKey) {
-        if (inputVal && inputVal.length >= 4) {
-            localStorage.setItem('algo_user_passcode', inputVal);
-            localStorage.setItem(STORAGE_AUTH_KEY, 'true');
-            checkInitialAuthState();
-            closeLoginModal();
-            switchView('browserView');
-            return;
-        } else {
-            alert('தயவுசெய்து குறைந்தபட்சம் 4 எழுத்துக்கள் அல்லது எண்களை உள்ளிடவும்!');
-            return;
-        }
-    }
-
-    // Match against stored master key
-    if (inputVal === storedKey) {
+    // Verify 6-digit passcode format
+    if (/^d{6}$/.test(inputVal)) {
+        // Save and authenticate
+        localStorage.setItem('algo_user_passcode', inputVal);
         localStorage.setItem(STORAGE_AUTH_KEY, 'true');
         checkInitialAuthState();
         closeLoginModal();
         switchView('browserView');
     } else {
-        alert('தவறான பாஸ்வேர்ட்! உங்கள் Apple Passwords அல்லது சரியான பாஸ்கோடை உள்ளிடவும்.');
+        alert('தயவுசெய்து உங்கள் சரியான 6-இலக்க பாஸ்கோடை உள்ளிடவும்!');
     }
 };
 
