@@ -1,0 +1,31 @@
+name: Aazhian Market Watchdog & Telemetry
+
+on:
+  workflow_dispatch: # Allows manual trigger from GitHub UI
+  schedule:
+    # Runs during market hours (Mon-Fri) every 10 minutes
+    - cron: '*/10 3-10 * * 1-5'
+
+jobs:
+  telemetry-runner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python Runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install yfinance requests
+
+      - name: Execute Autonomous Telemetry Engine
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python telemetry_engine.py
