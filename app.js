@@ -123,7 +123,7 @@ function checkInitialAuthState() {
         if (loginLabel) loginLabel.textContent = 'சஃபாரி ஹப் (Safari)';
         if (lockIcon) lockIcon.className = 'fas fa-compass text-xs';
     } else {
-        if (loginLabel) loginLabel.textContent = 'போர்ட்டல் லாகின் (1234)';
+        if (loginLabel) loginLabel.textContent = 'போர்ட்டல் லாகின்';
         if (lockIcon) lockIcon.className = 'fas fa-lock text-xs';
     }
 }
