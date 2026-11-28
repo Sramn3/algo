@@ -397,23 +397,30 @@
                 <p class="text-xs text-gray-400 mt-1">உள்நுழைய பின் (PIN) உள்ளிடவும்</p>
             </div>
             
-            <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-medium text-gray-300 mb-1.5">அணுகல் பின் (PIN)</label>
-                    <input type="password" id="login-pin-input" placeholder="1234" class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none font-mono text-center tracking-widest text-lg">
-                    <p class="text-[11px] text-gray-500 mt-1.5 text-center">Default PIN: <span class="font-mono text-cyan-400 font-bold">1234</span></p>
-                </div>
-
-                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/20 transition">
-                    உள்நுழைக (Enter Safari Hub)
+            <div class="space-y-4">
+                <!-- Primary: Apple FaceID / Passkey Button -->
+                <button type="button" onclick="authenticateWithFaceID()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 transition flex items-center justify-center gap-2 group">
+                    <i class="fas fa-fingerprint text-lg group-hover:scale-110 transition"></i>
+                    <span>Apple FaceID / TouchID லாகின்</span>
                 </button>
 
-                <div class="text-center pt-1">
-                    <button type="button" onclick="quickDevLogin()" class="text-xs text-cyan-400 hover:underline">
-                        நேரடி ஒரு-கிளிக் லாகின் (1234)
-                    </button>
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-gray-800"></div>
+                    <span class="flex-shrink mx-3 text-[11px] font-mono text-gray-500 uppercase">அல்லது அவசர மாற்று வழி (PIN)</span>
+                    <div class="flex-grow border-t border-gray-800"></div>
                 </div>
-            </form>
+
+                <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3">
+                    <div>
+                        <input type="password" id="login-pin-input" placeholder="••••" autocomplete="current-password" class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none font-mono text-center tracking-widest text-lg">
+                        <p class="text-[11px] text-gray-500 mt-1 text-center">Fallback Master PIN: <span class="font-mono text-cyan-400 font-bold">1234</span></p>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold text-xs border border-gray-700 transition flex items-center justify-center gap-1.5">
+                        <i class="fas fa-key text-[10px]"></i> பின் (PIN) மூலம் உள்நுழைக
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 
