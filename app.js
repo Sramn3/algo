@@ -172,34 +172,41 @@ window.closeLoginModal = function() {
 
 window.handleLoginSubmit = function(e) {
     e.preventDefault();
-    const pin = document.getElementById('login-pin-input')?.value.trim();
-    let storedPasscode = localStorage.getItem('algo_user_passcode');
+    const inputVal = document.getElementById('login-pin-input')?.value.trim();
+    let storedKey = localStorage.getItem('algo_user_passcode');
 
-    // If no passcode is set yet, the first 6-digit entered becomes the permanent passcode!
-    if (!storedPasscode) {
-        if (/^d{6}$/.test(pin)) {
-            localStorage.setItem('algo_user_passcode', pin);
+    // First time login: Whatever Apple Passwords or User enters (numbers, letters, or complex passcodes)
+    // is permanently locked as the authorized master key!
+    if (!storedKey) {
+        if (inputVal && inputVal.length >= 4) {
+            localStorage.setItem('algo_user_passcode', inputVal);
             localStorage.setItem(STORAGE_AUTH_KEY, 'true');
             checkInitialAuthState();
             closeLoginModal();
             switchView('browserView');
-            alert('உங்கள் 6-இலக்க பாஸ்கோட் வெற்றிகரமாகப் பதிவு செய்யப்பட்டது!');
             return;
         } else {
-            alert('தயவுசெய்து சரியான 6-இலக்க எண்களை (6 Digits) உள்ளிடவும்!');
+            alert('தயவுசெய்து குறைந்தபட்சம் 4 எழுத்துக்கள் அல்லது எண்களை உள்ளிடவும்!');
             return;
         }
     }
 
-    // Strict validation against stored passcode
-    if (pin === storedPasscode) {
+    // Match against stored master key
+    if (inputVal === storedKey) {
         localStorage.setItem(STORAGE_AUTH_KEY, 'true');
         checkInitialAuthState();
         closeLoginModal();
         switchView('browserView');
     } else {
-        alert('தவறான பாஸ்கோட்! FaceID அல்லது சரியான 6-இலக்க பாஸ்கோடை உள்ளிடவும்.');
+        alert('தவறான பாஸ்வேர்ட்! உங்கள் Apple Passwords அல்லது சரியான பாஸ்கோடை உள்ளிடவும்.');
     }
+};
+
+window.resetAppPasscode = function() {
+    localStorage.removeItem('algo_user_passcode');
+    localStorage.removeItem(STORAGE_AUTH_KEY);
+    alert('பாஸ்வேர்ட் ரீசெட் செய்யப்பட்டது! இப்போது நீங்கள் புதிய பாஸ்வேர்டை உள்ளிட்டு லாகின் செய்யலாம்.');
+    location.reload();
 };
 
 window.quickDevLogin = function() {

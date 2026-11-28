@@ -415,13 +415,14 @@
                     <input type="text" name="username" id="login-username" value="siva_algo_master" autocomplete="username webauthn" class="hidden" readonly>
 
                     <div>
-                        <input type="password" name="password" id="login-pin-input" placeholder="6-Digit Passcode" maxlength="6" autocomplete="current-password webauthn" class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none font-mono text-center tracking-widest text-lg">
+                        <input type="password" name="password" id="login-pin-input" placeholder="Apple Password அல்லது பாஸ்கோட்"  autocomplete="current-password webauthn" class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none font-mono text-center tracking-widest text-lg">
                         <p class="text-[11px] text-gray-400 mt-1.5 text-center flex items-center justify-center gap-1"><i class="fas fa-shield-alt text-cyan-400 text-[10px]"></i> ஆப்பிள் பாஸ்கோட் / ரகசிய 6-இலக்க பின்</p>
                     </div>
 
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold text-xs border border-gray-700 transition flex items-center justify-center gap-1.5">
                         <i class="fas fa-key text-[10px]"></i> உள்நுழைக (Enter)
                     </button>
+                <div class="text-center pt-1"><button type="button" onclick="resetAppPasscode()" class="text-[10px] text-gray-500 hover:text-cyan-400 transition">பாஸ்வேர்ட் ரீசெட் செய்ய (Reset Key)</button></div>
                 </form>
             </div>
         </div>
