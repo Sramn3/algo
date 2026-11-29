@@ -38,8 +38,8 @@
     }
 
     /* ============================================================
-       AAZHIAN INSTANT NATIVE HTML5 VAULT LOCK GATE (GSINAV)
-       Ultra-Fast (0.005s), 100% Pixel-Accurate Native Touch, Zero Lag
+       AAZHIAN ULTRA-RESPONSIVE VAULT LOCK GATE (GSINAV)
+       Rock-Solid Viewport, Landscape Dual-Column, Full Touch Precision
        ============================================================ */
     #vault-lock-screen {
       position: fixed;
@@ -47,8 +47,8 @@
       left: 0;
       right: 0;
       bottom: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
       margin: 0;
       padding: 0;
       box-sizing: border-box;
@@ -57,63 +57,53 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding-top: 72px;
-      overflow: hidden;
-      overscroll-behavior: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       z-index: 2147483647;
       transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     .vault-box {
       width: 100%;
-      max-width: 360px;
+      box-sizing: border-box;
+      display: flex;
+      transition: all 0.2s ease;
+    }
+    .vault-brand {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 0 16px;
-      margin: 0 auto;
-      box-sizing: border-box;
+      text-align: center;
     }
     .vault-logo {
-      width: 70px;
-      height: 70px;
-      border-radius: 20px;
-      background: #1e293b;
-      border: 1.5px solid rgba(245, 158, 11, 0.45);
-      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.2);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
       overflow: hidden;
+      background: #1e293b;
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.2);
     }
     .vault-logo img {
-      width: 50px;
-      height: 50px;
       object-fit: contain;
     }
     .vault-title {
-      font-size: 19px;
       font-weight: 900;
-      letter-spacing: 1.5px;
       color: #ffffff;
       margin: 0 0 4px 0;
       text-transform: uppercase;
     }
     .vault-subtitle {
-      font-size: 11px;
       color: #94a3b8;
-      margin: 0 0 16px 0;
+      margin: 0;
       letter-spacing: 0.5px;
     }
     .pin-dots {
       display: flex;
-      gap: 16px;
-      margin-bottom: 10px;
     }
     .pin-dot {
-      width: 15px;
-      height: 15px;
       border-radius: 50%;
       border: 2px solid #475569;
       background: transparent;
@@ -136,26 +126,18 @@
       box-shadow: 0 0 12px rgba(16, 185, 129, 0.9) !important;
     }
     .pin-status {
-      height: 20px;
-      font-size: 12px;
       font-weight: 600;
       color: #ef4444;
-      margin-bottom: 12px;
     }
     .keypad-grid {
       display: grid;
-      grid-template-columns: repeat(3, 72px);
-      gap: 14px 22px;
       justify-content: center;
     }
     .key-btn {
-      width: 72px;
-      height: 72px;
       border-radius: 50%;
       background: rgba(30, 41, 59, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.12);
       color: #ffffff;
-      font-size: 28px;
       font-weight: 600;
       display: flex;
       align-items: center;
@@ -191,6 +173,131 @@
     .shake {
       animation: vaultShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
+
+    /* --- PORTRAIT / DEFAULT MODE (Taller screens) --- */
+    @media (orientation: portrait), (min-height: 581px) {
+      #vault-lock-screen {
+        padding-top: max(64px, calc(env(safe-area-inset-top, 44px) + 20px));
+        padding-bottom: max(32px, env(safe-area-inset-bottom, 20px));
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+      .vault-box {
+        flex-direction: column;
+        align-items: center;
+        max-width: 360px;
+        margin: 0 auto;
+      }
+      .vault-brand {
+        margin-bottom: 0;
+      }
+      .vault-logo {
+        width: 70px;
+        height: 70px;
+        border-radius: 20px;
+        margin-bottom: 14px;
+      }
+      .vault-logo img {
+        width: 50px;
+        height: 50px;
+      }
+      .vault-title {
+        font-size: 19px;
+        letter-spacing: 1.5px;
+      }
+      .vault-subtitle {
+        font-size: 11px;
+        margin-bottom: 16px;
+      }
+      .pin-dots {
+        gap: 16px;
+        margin-bottom: 10px;
+      }
+      .pin-dot {
+        width: 15px;
+        height: 15px;
+      }
+      .pin-status {
+        height: 20px;
+        font-size: 12px;
+        margin-bottom: 12px;
+      }
+      .keypad-grid {
+        grid-template-columns: repeat(3, 72px);
+        gap: 14px 22px;
+      }
+      .key-btn {
+        width: 72px;
+        height: 72px;
+        font-size: 28px;
+      }
+    }
+
+    /* --- LANDSCAPE MODE (Rotated mobile / Short screens) --- */
+    @media (orientation: landscape) and (max-height: 580px) {
+      #vault-lock-screen {
+        padding-top: max(14px, env(safe-area-inset-top, 12px));
+        padding-bottom: max(14px, env(safe-area-inset-bottom, 12px));
+        padding-left: max(24px, env(safe-area-inset-left, 24px));
+        padding-right: max(24px, env(safe-area-inset-right, 24px));
+        justify-content: center;
+      }
+      .vault-box {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        max-width: 660px;
+        margin: auto;
+        gap: 40px;
+      }
+      .vault-brand {
+        width: 240px;
+        flex-shrink: 0;
+      }
+      .vault-logo {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        margin-bottom: 6px;
+      }
+      .vault-logo img {
+        width: 34px;
+        height: 34px;
+      }
+      .vault-title {
+        font-size: 15px;
+        letter-spacing: 1px;
+      }
+      .vault-subtitle {
+        font-size: 10px;
+        margin-bottom: 10px;
+      }
+      .pin-dots {
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .pin-dot {
+        width: 12px;
+        height: 12px;
+      }
+      .pin-status {
+        height: 16px;
+        font-size: 11px;
+        margin-bottom: 0;
+      }
+      .keypad-grid {
+        grid-template-columns: repeat(3, 52px);
+        gap: 6px 14px;
+      }
+      .key-btn {
+        width: 52px;
+        height: 52px;
+        font-size: 22px;
+      }
+      .key-btn.action-btn {
+        font-size: 15px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -198,22 +305,24 @@
   <!-- Instant Native HTML5 Lock Gate -->
   <div id="vault-lock-screen">
     <div class="vault-box">
-      <div class="vault-logo">
-        <img src="favicon.png" alt="GSINAV Vault">
-      </div>
-      <h1 class="vault-title">AAZHIAN GSINAV VAULT</h1>
-      <p class="vault-subtitle">High-Security Cryptographic Vault</p>
+      <div class="vault-brand">
+        <div class="vault-logo">
+          <img src="favicon.png" alt="GSINAV Vault">
+        </div>
+        <h1 class="vault-title">AAZHIAN GSINAV VAULT</h1>
+        <p class="vault-subtitle">High-Security Cryptographic Vault</p>
 
-      <div class="pin-dots" id="pin-dots">
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-        <div class="pin-dot"></div>
-      </div>
+        <div class="pin-dots" id="pin-dots">
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
+          <div class="pin-dot"></div>
+        </div>
 
-      <div class="pin-status" id="pin-error">&nbsp;</div>
+        <div class="pin-status" id="pin-error">&nbsp;</div>
+      </div>
 
       <div class="keypad-grid">
         <button type="button" class="key-btn" data-key="1">1</button>
