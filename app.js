@@ -195,7 +195,7 @@ window.quickDevLogin = function() {
 };
 
 window.logoutWorkspace = function() {
-    if (confirm('சஃபாரி ஹப்பிலிருந்து வெளியேற விரும்புகிறீர்களா? மீண்டும் நுழைய 6-இலக்க பின் (994463) தேவைப்படும்.')) {
+    if (confirm('சஃபாரி ஹப்பிலிருந்து வெளியேற விரும்புகிறீர்களா? மீண்டும் நுழைய மாஸ்டர் பின் தேவைப்படும்.')) {
         localStorage.removeItem(STORAGE_AUTH_KEY);
         checkInitialAuthState();
         switchView('labView');

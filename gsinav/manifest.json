@@ -2,7 +2,7 @@
   "name": "GSINAV - Silver ETF Arbitrage",
   "short_name": "GSINAV",
   "start_url": ".",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#0F172A",
   "theme_color": "#F59E0B",
   "description": "Silver ETF Dislocation, iNAV & Compounding Tool",
