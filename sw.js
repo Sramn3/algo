@@ -1,5 +1,5 @@
 // Aazhian Algo R&D - Service Worker for PWA
-const CACHE_NAME = 'aazhian-algo-rd-v8';
+const CACHE_NAME = 'aazhian-algo-rd-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
