@@ -2,11 +2,24 @@
    Aazhian Algo R&D - Safari Style Start Page & Workspace Styles
    ========================================================================== */
 
+/* iOS Safe Area & Full Screen Notch Coverage */
+:root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+}
+
+header {
+    padding-top: max(env(safe-area-inset-top, 0px), 12px) !important;
+}
+
 /* Font & Baseline */
 body {
     font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: #0a0d14;
     overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Custom Sleek Scrollbar */
