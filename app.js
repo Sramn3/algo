@@ -53,8 +53,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Auto-Login in PWA / Standalone Mode or if already authenticated
     handlePwaAutoLogin();
 
-    // 5. Initialize Simulator Chart
-    initChart();
+    // 5. Initialize Simulator Chart (deferred for instant initial paint)
+    setTimeout(initChart, 150);
 
     // 6. Setup Live Favicon Preview in Add Modal
     setupModalFaviconPreview();
@@ -89,7 +89,7 @@ function handlePwaAutoLogin() {
 /**
  * View Switching
  */
-window.switchView = function(viewId) {
+window.switchView = function(viewId, shouldScroll = false) {
     document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
     const target = document.getElementById(viewId);
     if (target) target.classList.add('active');
@@ -107,7 +107,9 @@ window.switchView = function(viewId) {
         if (browserBtn) browserBtn.className = 'px-3.5 py-1.5 rounded-lg text-white bg-gradient-to-r from-cyan-500 to-blue-600 font-bold shadow-lg shadow-cyan-500/20 transition flex items-center gap-1.5';
     }
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (shouldScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 };
 
 /**

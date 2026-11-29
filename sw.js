@@ -1,6 +1,6 @@
-// Aazhian Algo R&D - Service Worker for PWA
-const CACHE_NAME = 'aazhian-algo-rd-v12';
-const ASSETS_TO_CACHE = [
+// Aazhian Algo R&D - Ultra-Fast Stale-While-Revalidate Service Worker
+const CACHE_NAME = 'aazhian-algo-rd-v13';
+const PRECACHE_ASSETS = [
   './',
   './index.html',
   './style.css',
@@ -13,9 +13,7 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
   );
   self.skipWaiting();
 });
@@ -36,8 +34,31 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Network first with cache fallback
+  const url = new URL(event.request.url);
+
+  // Only handle GET requests for same-origin main portal assets
+  if (event.request.method !== 'GET' || url.origin !== location.origin) {
+    return;
+  }
+
+  // Bypass sub-apps (GSRT and GSINAV have their own independent builds)
+  if (url.pathname.startsWith('/gsrt') || url.pathname.startsWith('/gsinav')) {
+    return;
+  }
+
+  // Ultra-Fast Stale-While-Revalidate for main portal (Instant 0ms cache + background refresh)
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.match(event.request).then((cachedResponse) => {
+        const fetchPromise = fetch(event.request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            cache.put(event.request, networkResponse.clone());
+          }
+          return networkResponse;
+        }).catch(() => cachedResponse);
+
+        return cachedResponse || fetchPromise;
+      });
+    })
   );
 });
