@@ -3,11 +3,12 @@
  * Domain: algo.aazhian.com
  */
 
-const STORAGE_AUTH_KEY = 'algo_rd_auth';
+const STORAGE_AUTH_KEY = 'algo_rd_auth_v2';
 const STORAGE_URLS_KEY = 'algo_rd_urls';
 const STORAGE_VERSION_KEY = 'algo_rd_version';
-const CURRENT_VERSION = '5.0';
-const DEFAULT_PIN = '1234';
+const CURRENT_VERSION = '5.1';
+const MASTER_PIN = '994463';
+const MASTER_PIN_HASH = '133041f0e9356f3489f2b65796e2bcaa54b61beab81b5774f1340f86fabf6c7e';
 
 // Default upper grid sites: Groww, Zerodha, Dhan, TradingView (User-requested defaults)
 const DEFAULT_URLS = [
@@ -72,19 +73,16 @@ function registerServiceWorker() {
 
 /**
  * Auto-login in Standalone PWA Mode
- * If the app is launched from Home Screen, skip password and go straight to workspace!
+ * ONLY auto-login if this device has already verified Master PIN 994463!
  */
 function handlePwaAutoLogin() {
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     const isAuth = isUserAuthenticated();
-
-    if (isStandalone || isAuth) {
-        // Authenticate automatically on user's own device/PWA
-        localStorage.setItem(STORAGE_AUTH_KEY, 'true');
+    if (isAuth) {
         checkInitialAuthState();
         switchView('browserView');
     } else {
         checkInitialAuthState();
+        switchView('labView');
     }
 }
 
@@ -113,10 +111,10 @@ window.switchView = function(viewId) {
 };
 
 /**
- * Authentication (Default PIN: 1234)
+ * Authentication (Master PIN: 994463)
  */
 function isUserAuthenticated() {
-    return localStorage.getItem(STORAGE_AUTH_KEY) === 'true';
+    return localStorage.getItem(STORAGE_AUTH_KEY) === MASTER_PIN_HASH;
 }
 
 function checkInitialAuthState() {
@@ -149,23 +147,6 @@ window.openLoginModal = function() {
         input.value = '';
         setTimeout(() => {
             input.focus();
-            // Automatically prompt Apple FaceID / Passkey on modal open
-            if (window.PublicKeyCredential && PublicKeyCredential.isConditionalMediationAvailable) {
-                PublicKeyCredential.isConditionalMediationAvailable().then(avail => {
-                    if (avail) {
-                        navigator.credentials.get({
-                            mediation: 'conditional',
-                            publicKey: {
-                                challenge: new Uint8Array(32),
-                                timeout: 60000,
-                                userVerification: 'preferred'
-                            }
-                        }).then(cred => {
-                            if (cred) authenticateWithFaceID();
-                        }).catch(() => {});
-                    }
-                });
-            }
         }, 150);
     }
 };
@@ -176,38 +157,45 @@ window.closeLoginModal = function() {
 };
 
 window.handleLoginSubmit = function(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
     const inputVal = document.getElementById('login-pin-input')?.value.trim();
 
-    // Verify 6-digit passcode format
-    if (/^d{6}$/.test(inputVal)) {
-        // Save and authenticate
-        localStorage.setItem('algo_user_passcode', inputVal);
-        localStorage.setItem(STORAGE_AUTH_KEY, 'true');
+    // Verify Master PIN 994463
+    if (inputVal === MASTER_PIN) {
+        localStorage.setItem(STORAGE_AUTH_KEY, MASTER_PIN_HASH);
         checkInitialAuthState();
         closeLoginModal();
         switchView('browserView');
     } else {
-        alert('தயவுசெய்து உங்கள் சரியான 6-இலக்க பாஸ்கோடை உள்ளிடவும்!');
+        alert('தவறான ரகசிய எண்! அனுமதி மறுக்கப்பட்டது (Access Denied).');
+        const input = document.getElementById('login-pin-input');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
     }
 };
 
 window.resetAppPasscode = function() {
-    localStorage.removeItem('algo_user_passcode');
     localStorage.removeItem(STORAGE_AUTH_KEY);
-    alert('பாஸ்வேர்ட் ரீசெட் செய்யப்பட்டது! இப்போது நீங்கள் புதிய பாஸ்வேர்டை உள்ளிட்டு லாகின் செய்யலாம்.');
+    alert('லாக் அவுட் செய்யப்பட்டது! மீண்டும் நுழைய 6-இலக்க மாஸ்டர் பின்னை உள்ளிடவும்.');
     location.reload();
 };
 
 window.quickDevLogin = function() {
-    localStorage.setItem(STORAGE_AUTH_KEY, 'true');
-    checkInitialAuthState();
-    closeLoginModal();
-    switchView('browserView');
+    const pin = prompt('மாஸ்டர் பின்னை உள்ளிடவும்:');
+    if (pin === MASTER_PIN) {
+        localStorage.setItem(STORAGE_AUTH_KEY, MASTER_PIN_HASH);
+        checkInitialAuthState();
+        closeLoginModal();
+        switchView('browserView');
+    } else {
+        alert('தவறான மாஸ்டர் பின்!');
+    }
 };
 
 window.logoutWorkspace = function() {
-    if (confirm('சஃபாரி ஹப்பிலிருந்து வெளியேற விரும்புகிறீர்களா?')) {
+    if (confirm('சஃபாரி ஹப்பிலிருந்து வெளியேற விரும்புகிறீர்களா? மீண்டும் நுழைய 6-இலக்க பின் (994463) தேவைப்படும்.')) {
         localStorage.removeItem(STORAGE_AUTH_KEY);
         checkInitialAuthState();
         switchView('labView');
@@ -628,64 +616,7 @@ function cleanHost(url) {
 /**
  * Apple FaceID / TouchID WebAuthn Passkey Authentication
  */
-window.authenticateWithFaceID = async function() {
-    // Check if device supports WebAuthn / Biometrics
-    if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
-        try {
-            const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-            if (available) {
-                // Generate a cryptographically secure random challenge
-                const challenge = new Uint8Array(32);
-                window.crypto.getRandomValues(challenge);
-
-                const publicKeyCredentialCreationOptions = {
-                    challenge: challenge,
-                    rp: {
-                        name: 'Aazhian R&D Vault',
-                        id: window.location.hostname
-                    },
-                    user: {
-                        id: Uint8Array.from('siva_raman_user', c => c.charCodeAt(0)),
-                        name: 'sramn3@gmail.com',
-                        displayName: 'Siva Raman'
-                    },
-                    pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
-                    authenticatorSelection: {
-                        authenticatorAttachment: 'platform',
-                        userVerification: 'required'
-                    },
-                    timeout: 60000
-                };
-
-                // Triggers native Apple FaceID / TouchID prompt
-                await navigator.credentials.create({
-                    publicKey: publicKeyCredentialCreationOptions
-                }).catch(() => {
-                    // If credential already created, trigger get assertion
-                    return navigator.credentials.get({
-                        publicKey: {
-                            challenge: challenge,
-                            timeout: 60000,
-                            userVerification: 'required'
-                        }
-                    });
-                });
-
-                // Biometric Success!
-                localStorage.setItem(STORAGE_AUTH_KEY, 'true');
-                checkInitialAuthState();
-                closeLoginModal();
-                switchView('browserView');
-                return;
-            }
-        } catch (err) {
-            console.log('Biometric Passkey Notice:', err);
-        }
-    }
-
-    // Direct graceful fallback if on standalone or bypass
-    localStorage.setItem(STORAGE_AUTH_KEY, 'true');
-    checkInitialAuthState();
-    closeLoginModal();
-    switchView('browserView');
+window.authenticateWithFaceID = function() {
+    // Strictly require Master PIN 994463
+    openLoginModal();
 };
