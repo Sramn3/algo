@@ -202,7 +202,7 @@
         <img src="favicon.png" alt="GSINAV Vault">
       </div>
       <h1 class="vault-title">AAZHIAN GSINAV VAULT</h1>
-      <p class="vault-subtitle">உயர் பாதுகாப்பு கிரிப்டோகிராஃபிக் பெட்டகம்</p>
+      <p class="vault-subtitle">High-Security Cryptographic Vault</p>
 
       <div class="pin-dots" id="pin-dots">
         <div class="pin-dot"></div>
@@ -317,7 +317,7 @@
               vaultBox.classList.add('shake');
               setTimeout(() => vaultBox.classList.remove('shake'), 450);
             }
-            if (errorEl) errorEl.textContent = 'தவறான ரகசிய எண்! (Access Denied)';
+            if (errorEl) errorEl.textContent = 'Access Denied (Incorrect PIN)';
             if (navigator.vibrate) {
               try { navigator.vibrate([40, 60, 40]); } catch(e){}
             }

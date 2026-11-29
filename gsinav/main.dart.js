@@ -89808,7 +89808,7 @@ if(q)p.push(A.aj(j,B.TP,B.h,j,j,new A.ae(B.an.ac(0.15),j,j,A.aa(10),j,j,B.p),j,j
 q=k.gaeu()
 p.push(A.li(j,j,B.LM,j,j,q,j,j,"Refresh"))
 p.push(A.li(j,j,B.LJ,j,j,k.gag1(),j,j,"Settings"))
-p.push(A.li(j,j,B.Lz,j,j,new A.ape(),j,j,"Lock App (\u0bb2\u0bbe\u0b95\u0bcd \u0b85\u0bb5\u0bc1\u0b9f\u0bcd)"))
+p.push(A.li(j,j,B.Lz,j,j,new A.ape(),j,j,"Logout"))
 p.push(B.aZ)
 r=A.aDd(p,j,0,1,r,8)
 if(k.f)q=B.oy
