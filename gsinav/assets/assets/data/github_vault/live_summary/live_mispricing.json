@@ -1,0 +1,185 @@
+{
+  "timestamp": "2026-11-18 22:42:53 IST",
+  "matrix": [
+    {
+      "symbol": "HDFCSILVER",
+      "market_price": 155.32,
+      "base_ratio": 1.0009,
+      "fair_value": 155.89,
+      "true_spread_pct": -0.37,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -3.34,
+      "volume": 6978239
+    },
+    {
+      "symbol": "SILVERCASE",
+      "market_price": 16.45,
+      "base_ratio": 0.106,
+      "fair_value": 16.51,
+      "true_spread_pct": -0.36,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -3.06,
+      "volume": 16734720
+    },
+    {
+      "symbol": "SILVERADD",
+      "market_price": 15.64,
+      "base_ratio": 0.1005,
+      "fair_value": 15.65,
+      "true_spread_pct": -0.08,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -3.1,
+      "volume": 10132637
+    },
+    {
+      "symbol": "SILVERBETA",
+      "market_price": 157.5,
+      "base_ratio": 1.012,
+      "fair_value": 157.62,
+      "true_spread_pct": -0.08,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -3.12,
+      "volume": 1757212
+    },
+    {
+      "symbol": "SILVERBEES",
+      "market_price": 155.75,
+      "base_ratio": 1.0,
+      "fair_value": 155.75,
+      "true_spread_pct": 0.0,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -3.11,
+      "volume": 58906389
+    },
+    {
+      "symbol": "SILVER360",
+      "market_price": 160.39,
+      "base_ratio": 1.029,
+      "fair_value": 160.27,
+      "true_spread_pct": 0.08,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -2.47,
+      "volume": 24088
+    },
+    {
+      "symbol": "ESILVER",
+      "market_price": 163.49,
+      "base_ratio": 1.0458,
+      "fair_value": 162.88,
+      "true_spread_pct": 0.37,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -2.87,
+      "volume": 77505
+    },
+    {
+      "symbol": "SILVER1",
+      "market_price": 15.83,
+      "base_ratio": 0.1012,
+      "fair_value": 15.76,
+      "true_spread_pct": 0.43,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -3.0,
+      "volume": 15173460
+    },
+    {
+      "symbol": "SBISILVER",
+      "market_price": 160.29,
+      "base_ratio": 1.0245,
+      "fair_value": 159.57,
+      "true_spread_pct": 0.45,
+      "action_signal": "NEUTRAL",
+      "day_change_pct": -2.88,
+      "volume": 1681180
+    },
+    {
+      "symbol": "SILVERAG",
+      "market_price": 159.26,
+      "base_ratio": 1.0174,
+      "fair_value": 158.46,
+      "true_spread_pct": 0.5,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -2.96,
+      "volume": 444726
+    },
+    {
+      "symbol": "TATSILV",
+      "market_price": 15.88,
+      "base_ratio": 0.1014,
+      "fair_value": 15.79,
+      "true_spread_pct": 0.55,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -3.05,
+      "volume": 52527022
+    },
+    {
+      "symbol": "SILVER001",
+      "market_price": 16.59,
+      "base_ratio": 0.1059,
+      "fair_value": 16.49,
+      "true_spread_pct": 0.58,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -3.21,
+      "volume": 99945
+    },
+    {
+      "symbol": "AONESILVER",
+      "market_price": 6.27,
+      "base_ratio": 0.04,
+      "fair_value": 6.23,
+      "true_spread_pct": 0.64,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -3.24,
+      "volume": 3152856
+    },
+    {
+      "symbol": "SILVERBND",
+      "market_price": 164.45,
+      "base_ratio": 1.0487,
+      "fair_value": 163.34,
+      "true_spread_pct": 0.68,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -3.35,
+      "volume": 225180
+    },
+    {
+      "symbol": "MOSILVER",
+      "market_price": 162.17,
+      "base_ratio": 1.0339,
+      "fair_value": 161.03,
+      "true_spread_pct": 0.71,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -2.93,
+      "volume": 58368
+    },
+    {
+      "symbol": "SILVERIETF",
+      "market_price": 162.98,
+      "base_ratio": 1.0387,
+      "fair_value": 161.78,
+      "true_spread_pct": 0.74,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -2.69,
+      "volume": 23828573
+    },
+    {
+      "symbol": "SILVERAXIS",
+      "market_price": 162.85,
+      "base_ratio": 1.0372,
+      "fair_value": 161.54,
+      "true_spread_pct": 0.81,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -2.7,
+      "volume": 3172644
+    },
+    {
+      "symbol": "SILVER",
+      "market_price": 163.04,
+      "base_ratio": 1.0382,
+      "fair_value": 161.7,
+      "true_spread_pct": 0.83,
+      "action_signal": "\ud83d\udd34 MILD SELL",
+      "day_change_pct": -2.89,
+      "volume": 2273887
+    }
+  ]
+}

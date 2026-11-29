@@ -6,24 +6,29 @@
 const STORAGE_AUTH_KEY = 'algo_rd_auth';
 const STORAGE_URLS_KEY = 'algo_rd_urls';
 const STORAGE_VERSION_KEY = 'algo_rd_version';
-const CURRENT_VERSION = '4.0';
+const CURRENT_VERSION = '5.0';
 const DEFAULT_PIN = '1234';
 
-// Default upper grid sites: Groww, Zerodha, Dhan (User-requested defaults)
+// Default upper grid sites: Groww, Zerodha, Dhan, TradingView (User-requested defaults)
 const DEFAULT_URLS = [
     { 
-        id: 'url_node_alpha', 
-        title: 'Alpha Node (NSE Public)', 
-        url: 'https://www.nseindia.com'
+        id: 'url_groww', 
+        title: 'Groww', 
+        url: 'https://groww.in'
     },
     { 
-        id: 'url_node_beta', 
-        title: 'Beta Node (Global Benchmark)', 
-        url: 'https://finance.yahoo.com'
+        id: 'url_zerodha', 
+        title: 'Zerodha Kite', 
+        url: 'https://kite.zerodha.com'
     },
     { 
-        id: 'url_node_gamma', 
-        title: 'Gamma Node (TradingView Chart)', 
+        id: 'url_dhan', 
+        title: 'Dhan HQ', 
+        url: 'https://web.dhan.co'
+    },
+    { 
+        id: 'url_tradingview', 
+        title: 'TradingView', 
         url: 'https://www.tradingview.com'
     }
 ];

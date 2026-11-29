@@ -294,16 +294,16 @@
                                 </div>
                                 <div class="relative flex justify-center">
                                     <span class="bg-[#0f1420] px-4 py-1 rounded-full text-xs font-semibold text-gray-400 border border-gray-800 uppercase tracking-wider flex items-center gap-1.5">
-                                        <i class="fas fa-microchip text-amber-400 text-[10px]"></i> பரிசோதனை மாதிரிகள் (Experimental Sandbox Modules)
+                                        <i class="fas fa-cubes text-amber-400 text-[10px]"></i> உங்கள் பிரத்யேக செயலிகள் (Custom Trading Apps)
                                     </span>
                                 </div>
                             </div>
 
-                            <!-- LOWER SECTION: EXPERIMENTAL QUANT SANDBOX MODULES -->
+                            <!-- LOWER SECTION: CUSTOM TRADING APPS (GSRT & GSINAV) -->
                             <div class="mb-8">
                                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                                     
-                                    <!-- Module Alpha: Testbed Model Alpha -->
+                                    <!-- App 1: GSRT (Gold Silver Ratio Trade) with Bull Icon -->
                                     <div class="safari-tile relative flex flex-col items-center p-4 rounded-2xl bg-[#111827] border border-cyan-500/30 hover:border-cyan-400 hover:bg-[#162032] cursor-pointer text-center group transition shadow-lg shadow-cyan-950/20">
                                         
                                         <button onclick="openExternalUrl('./gsrt/index.html', event)" title="தனி விண்டோவில் திற" class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-black/70 hover:bg-cyan-500 text-gray-300 hover:text-black text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition z-10">
@@ -311,16 +311,19 @@
                                         </button>
 
                                         <div onclick="window.location.href='gsrt/index.html'" class="w-full flex flex-col items-center">
-                                            <div class="safari-icon-box bg-[#151d2c] border border-cyan-500/40 group-hover:border-cyan-400 mb-3 shadow-lg shadow-cyan-950/40 group-hover:scale-105 transition flex items-center justify-center text-cyan-400 text-xl font-mono font-bold">
-                                                α-1
+                                            <div class="safari-icon-box bg-[#151d2c] border border-cyan-500/40 group-hover:border-cyan-400 mb-3 shadow-lg shadow-cyan-950/40 group-hover:scale-105 transition flex items-center justify-center overflow-hidden p-1.5">
+                                                <img src="assets/gsrt_bull.png" alt="GSRT Bull" class="w-full h-full object-contain rounded-xl">
                                             </div>
-                                            <span class="text-sm font-extrabold text-white group-hover:text-cyan-400">Model Alpha-1</span>
-                                            <span class="text-xs text-gray-400 font-medium mt-0.5">Statistical Dislocation Unit</span>
-                                            <span class="text-[10px] font-mono text-gray-500 mt-1">sandbox/module_alpha</span>
+                                            <span class="text-sm font-extrabold text-white group-hover:text-cyan-400 flex items-center gap-1.5">
+                                                GSRT
+                                                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">Ratio</span>
+                                            </span>
+                                            <span class="text-xs text-gray-400 font-medium mt-0.5">Gold Silver Ratio Tracker</span>
+                                            <span class="text-[10px] font-mono text-cyan-400/80 mt-1">algo.aazhian.com/gsrt/</span>
                                         </div>
                                     </div>
 
-                                    <!-- Module Beta: Testbed Model Beta -->
+                                    <!-- App 2: GSINAV (Gold Silver Indicative NAV) -->
                                     <div class="safari-tile relative flex flex-col items-center p-4 rounded-2xl bg-[#111827] border border-emerald-500/30 hover:border-emerald-400 hover:bg-[#162032] cursor-pointer text-center group transition shadow-lg shadow-emerald-950/20">
                                         
                                         <button onclick="openExternalUrl('./gsinav/', event)" title="தனி விண்டோவில் திற" class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-black/70 hover:bg-emerald-500 text-gray-300 hover:text-black text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition z-10">
@@ -328,12 +331,15 @@
                                         </button>
 
                                         <div onclick="window.location.href='gsinav/'" class="w-full flex flex-col items-center">
-                                            <div class="safari-icon-box bg-[#151d2c] border border-emerald-500/40 group-hover:border-emerald-400 mb-3 shadow-lg shadow-emerald-950/40 group-hover:scale-105 transition flex items-center justify-center text-emerald-400 text-xl font-mono font-bold">
-                                                β-2
+                                            <div class="safari-icon-box bg-[#151d2c] border border-emerald-500/40 group-hover:border-emerald-400 mb-3 shadow-lg shadow-emerald-950/40 group-hover:scale-105 transition flex items-center justify-center text-emerald-400 text-2xl font-bold">
+                                                <i class="fas fa-chart-pie"></i>
                                             </div>
-                                            <span class="text-sm font-extrabold text-white group-hover:text-emerald-400">Model Beta-2</span>
-                                            <span class="text-xs text-gray-400 font-medium mt-0.5">Indicative Matrix Sandbox</span>
-                                            <span class="text-[10px] font-mono text-gray-500 mt-1">sandbox/module_beta</span>
+                                            <span class="text-sm font-extrabold text-white group-hover:text-emerald-400 flex items-center gap-1.5">
+                                                GSINAV
+                                                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">iNAV</span>
+                                            </span>
+                                            <span class="text-xs text-gray-400 font-medium mt-0.5">Indicative NAV Calculator</span>
+                                            <span class="text-[10px] font-mono text-emerald-400/80 mt-1">algo.aazhian.com/gsinav/</span>
                                         </div>
                                     </div>
 
