@@ -11,7 +11,7 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="GSINAV">
   <meta name="theme-color" content="#0f172a">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
@@ -444,17 +444,34 @@
       }
 
       let lastTouchTime = 0;
+      function onKeyTrigger(key) {
+        lastTouchTime = Date.now();
+        handleKey(key);
+      }
+
       document.querySelectorAll('.key-btn').forEach(btn => {
         const key = btn.getAttribute('data-key');
         btn.addEventListener('touchstart', function(e) {
           e.preventDefault();
-          lastTouchTime = Date.now();
-          handleKey(key);
+          e.stopPropagation();
+          onKeyTrigger(key);
+        }, { passive: false });
+        btn.addEventListener('touchend', function(e) {
+          e.preventDefault();
         }, { passive: false });
         btn.addEventListener('click', function(e) {
           if (Date.now() - lastTouchTime < 400) return;
-          handleKey(key);
+          onKeyTrigger(key);
         });
+      });
+
+      window.addEventListener('orientationchange', function() {
+        window.scrollTo(0, 0);
+        if (document.body) document.body.scrollTop = 0;
+      });
+      window.addEventListener('resize', function() {
+        window.scrollTo(0, 0);
+        if (document.body) document.body.scrollTop = 0;
       });
 
       if (sessionStorage.getItem(STORAGE_KEY) === 'true') {
