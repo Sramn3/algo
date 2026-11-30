@@ -398,9 +398,12 @@
             <h3 class="text-xl font-bold text-white">AAZHIAN VAULT</h3>
             <p class="text-xs text-gray-400 mt-1 mb-5">உள்நுழைய 6-இலக்க மாஸ்டர் பின்னை உள்ளிடவும்</p>
             
-            <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+            <form id="vault-login-form" onsubmit="handleLoginSubmit(event)" method="post" action="#" class="space-y-4">
+                <!-- Standard Username for Apple Keychain / Safari Password Manager Autofill -->
+                <input type="text" name="username" id="login-username-input" value="Aazhian" autocomplete="username" class="sr-only" style="position: absolute; opacity: 0; height: 1px; width: 1px; pointer-events: none;" tabindex="-1">
+                
                 <div>
-                    <input type="password" id="login-pin-input" inputmode="numeric" maxlength="6" pattern="[0-9]*" placeholder="••••••" autofocus required class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-3 text-2xl text-cyan-400 focus:outline-none font-mono text-center tracking-[0.4em] placeholder:text-gray-600">
+                    <input type="password" id="login-pin-input" name="password" autocomplete="current-password" inputmode="numeric" maxlength="6" pattern="[0-9]*" placeholder="••••••" autofocus required class="w-full bg-[#0a0e17] border border-gray-700 focus:border-cyan-500 rounded-xl px-4 py-3 text-2xl text-cyan-400 focus:outline-none font-mono text-center tracking-[0.4em] placeholder:text-gray-600">
                 </div>
 
                 <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-sm shadow-xl shadow-cyan-500/25 transition-all duration-200 flex items-center justify-center gap-2 group hover:scale-[1.02]">

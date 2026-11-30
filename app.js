@@ -40,6 +40,10 @@ let activeUrl = null;
 let equityChart = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+    // 0. Clean any legacy experimental biometric flags
+    localStorage.removeItem('aazhian_faceid_enrolled');
+    localStorage.removeItem('aazhian_faceid_id');
+
     // 1. Service Worker for PWA
     registerServiceWorker();
 
@@ -169,34 +173,9 @@ window.handleLoginSubmit = function(e) {
         closeLoginModal();
         switchView('browserView');
 
-        // Auto-enroll Face ID passkey if supported and not yet enrolled
-        if (window.PublicKeyCredential && localStorage.getItem('aazhian_faceid_enrolled') !== 'true') {
-            setTimeout(async () => {
-                try {
-                    const challenge = new Uint8Array(32);
-                    window.crypto.getRandomValues(challenge);
-                    const userId = new Uint8Array(16);
-                    window.crypto.getRandomValues(userId);
-                    const options = {
-                        publicKey: {
-                            challenge: challenge,
-                            rp: { name: "Aazhian Cryptographic Vault", id: window.location.hostname },
-                            user: { id: userId, name: "owner@aazhian.com", displayName: "Aazhian Owner" },
-                            pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-                            authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
-                            timeout: 60000,
-                            attestation: "none"
-                        }
-                    };
-                    const cred = await navigator.credentials.create(options);
-                    if (cred) {
-                        localStorage.setItem('aazhian_faceid_enrolled', 'true');
-                        const credId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
-                        localStorage.setItem('aazhian_faceid_id', credId);
-                    }
-                } catch (_) {}
-            }, 500);
-        }
+        // Clear any previous experimental biometric passkey flags
+        localStorage.removeItem('aazhian_faceid_enrolled');
+        localStorage.removeItem('aazhian_faceid_id');
     } else {
         alert('தவறான ரகசிய எண்! அனுமதி மறுக்கப்பட்டது (Access Denied).');
         const input = document.getElementById('login-pin-input');
@@ -642,65 +621,3 @@ function cleanHost(url) {
         return url.replace('https://', '').replace('http://', '').replace('www.', '').split('/')[0];
     }
 }
-
-
-/**
- * Apple FaceID / TouchID WebAuthn Passkey Authentication
- */
-window.authenticateWithFaceID = async function() {
-    if (!window.PublicKeyCredential) {
-        alert('இந்த பிரௌசரில் Face ID / Touch ID வசதி கிடைக்கவில்லை. 6-இலக்க மாஸ்டர் பின்னை உள்ளிடவும்.');
-        openLoginModal();
-        return;
-    }
-
-    const RP_ID = window.location.hostname;
-    const isEnrolled = localStorage.getItem('aazhian_faceid_enrolled') === 'true';
-
-    if (isEnrolled) {
-        try {
-            const challenge = new Uint8Array(32);
-            window.crypto.getRandomValues(challenge);
-
-            let allowCredentials = [];
-            const credId = localStorage.getItem('aazhian_faceid_id');
-            if (credId) {
-                try {
-                    const rawId = Uint8Array.from(atob(credId), c => c.charCodeAt(0));
-                    allowCredentials.push({
-                        type: 'public-key',
-                        id: rawId,
-                        transports: ['internal']
-                    });
-                } catch (_) {}
-            }
-
-            const getOptions = {
-                publicKey: {
-                    challenge: challenge,
-                    rpId: RP_ID,
-                    userVerification: "required",
-                    allowCredentials: allowCredentials,
-                    timeout: 60000
-                }
-            };
-
-            const assertion = await navigator.credentials.get(getOptions);
-            if (assertion) {
-                // Face ID verified!
-                localStorage.setItem(STORAGE_AUTH_KEY, MASTER_PIN_HASH);
-                checkInitialAuthState();
-                closeLoginModal();
-                switchView('browserView');
-                return;
-            }
-        } catch (e) {
-            console.warn('Face ID verification error:', e);
-            localStorage.removeItem('aazhian_faceid_enrolled');
-            localStorage.removeItem('aazhian_faceid_id');
-        }
-    }
-
-    // Fallback: If not enrolled or Face ID was cancelled, prompt login modal to enter PIN
-    openLoginModal();
-};
