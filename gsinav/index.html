@@ -66,7 +66,6 @@
       width: 100%;
       box-sizing: border-box;
       display: flex;
-      transition: all 0.2s ease;
     }
     .vault-brand {
       display: flex;
@@ -200,11 +199,9 @@
     /* --- PORTRAIT / DEFAULT MODE (Taller screens) --- */
     @media (orientation: portrait), (min-height: 581px) {
       #vault-lock-screen {
-        padding-top: max(16px, env(safe-area-inset-top, 16px));
-        padding-bottom: max(20px, env(safe-area-inset-bottom, 16px));
-        padding-left: 16px;
-        padding-right: 16px;
+        padding: 0 16px;
         justify-content: center;
+        align-items: center;
         overflow: hidden !important;
         touch-action: none !important;
       }
@@ -212,7 +209,7 @@
         flex-direction: column;
         align-items: center;
         max-width: 340px;
-        margin: auto;
+        margin: 0 auto;
       }
       .vault-brand {
         margin-bottom: 0;
