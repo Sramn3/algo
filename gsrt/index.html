@@ -38,10 +38,10 @@
     }
 
     /* ============================================================
-       AAZHIAN ULTRA-RESPONSIVE VAULT LOCK GATE
-       Rock-Solid Viewport, Landscape Dual-Column, Full Touch Precision
+       AAZHIAN ULTRA-RESPONSIVE VAULT LOCK GATE (Bypassed for GSRT)
        ============================================================ */
     #vault-lock-screen {
+      display: none !important;
       position: fixed;
       top: 0;
       left: 0;
@@ -337,8 +337,8 @@
 </head>
 <body>
 
-  <!-- Instant Native HTML5 Lock Gate -->
-  <div id="vault-lock-screen">
+  <!-- Instant Native HTML5 Lock Gate (Bypassed for GSRT) -->
+  <div id="vault-lock-screen" style="display: none !important;">
     <div class="vault-box">
       <div class="vault-brand">
         <div class="vault-logo">
@@ -405,6 +405,10 @@
       const MASTER_PIN = '994463';
       const STORAGE_KEY = 'gsrt_html_unlocked';
       let enteredPin = '';
+
+      // Immediately bypass lock screen for GSRT
+      sessionStorage.setItem(STORAGE_KEY, 'true');
+      localStorage.setItem('gsrt_master_unlocked', 'true');
 
       const lockScreen = document.getElementById('vault-lock-screen');
       const dots = document.querySelectorAll('.pin-dot');
