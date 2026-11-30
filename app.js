@@ -696,6 +696,8 @@ window.authenticateWithFaceID = async function() {
             }
         } catch (e) {
             console.warn('Face ID verification error:', e);
+            localStorage.removeItem('aazhian_faceid_enrolled');
+            localStorage.removeItem('aazhian_faceid_id');
         }
     }
 

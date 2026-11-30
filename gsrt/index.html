@@ -612,15 +612,24 @@
           }
         } catch (e) {
           console.warn('Face ID verification error/cancelled:', e);
+          // If deleted in iOS Passwords or not found, clear stale flags so it can be re-enrolled
+          localStorage.removeItem('aazhian_faceid_enrolled');
+          localStorage.removeItem('aazhian_faceid_id');
         }
         return false;
       }
 
       if (faceBtn) {
-        faceBtn.addEventListener('click', function(e) {
+        faceBtn.addEventListener('click', async function(e) {
           e.preventDefault();
           if (localStorage.getItem('aazhian_faceid_enrolled') === 'true') {
-            verifyFaceID();
+            const ok = await verifyFaceID();
+            if (!ok) {
+              // Passkey was deleted in iOS Settings. Offer re-enrollment immediately!
+              enrollFaceID().then(enrolled => {
+                if (enrolled) unlockVault();
+              });
+            }
           } else {
             enrollFaceID().then(ok => {
               if (ok) unlockVault();
