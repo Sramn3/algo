@@ -40,34 +40,12 @@
   </form>
 
   <script>
-    // Remove any legacy passkey flags so it strictly verifies PIN
+    // Clean any legacy biometric flags
     localStorage.removeItem('aazhian_faceid_id');
+    localStorage.removeItem('aazhian_faceid_bound_pin');
 
-    // Trigger pure Safari native AutoFill with Face ID
-    window.triggerFaceId = function() {
-      const inp = document.getElementById('vault-pin-autofill');
-      if (inp) {
-        inp.style.pointerEvents = 'auto';
-        inp.value = '';
-        inp.focus();
-      }
-    };
-
-    // AutoFill input event listener: strictly verifies Master PIN 884463!
-    const autoInp = document.getElementById('vault-pin-autofill');
-    if (autoInp) {
-      const handlePin = function() {
-        const val = autoInp.value.trim();
-        if (val === '884463') {
-          if (window.onFaceIdSuccess) window.onFaceIdSuccess();
-        } else if (val.length >= 6) {
-          if (window.onFaceIdError) window.onFaceIdError('Incorrect PIN');
-          autoInp.value = '';
-        }
-      };
-      autoInp.addEventListener('input', handlePin);
-      autoInp.addEventListener('change', handlePin);
-    }
+    // Face ID trigger temporarily muted
+    window.triggerFaceId = function() {};
   </script>
 
   <script src="flutter_bootstrap.js" async></script>
