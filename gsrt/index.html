@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="GSRT">
-  <meta name="theme-color" content="#0f141c">
+  <meta name="theme-color" content="#000000">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -28,7 +28,7 @@
       height: 100%;
       margin: 0;
       padding: 0;
-      background-color: #0f141c;
+      background-color: #000000;
     }
   </style>
 </head>
@@ -39,38 +39,15 @@
   </form>
 
   <script>
-    window.triggerFaceId = async function() {
-      // 1. Try WebAuthn Face ID if supported and enrolled
-      if (window.PublicKeyCredential) {
-        try {
-          const credId = localStorage.getItem('aazhian_faceid_id');
-          if (credId) {
-            const challenge = new Uint8Array(32);
-            window.crypto.getRandomValues(challenge);
-            const rawId = Uint8Array.from(atob(credId), c => c.charCodeAt(0));
-            const assertion = await navigator.credentials.get({
-              publicKey: {
-                challenge: challenge,
-                rpId: window.location.hostname,
-                userVerification: "required",
-                allowCredentials: [{ type: 'public-key', id: rawId, transports: ['internal'] }],
-                timeout: 60000
-              }
-            });
-            if (assertion && window.onFaceIdSuccess) {
-              window.onFaceIdSuccess();
-              return;
-            }
-          }
-        } catch (e) {
-          console.warn("WebAuthn verification fallback to AutoFill:", e);
-        }
-      }
+    // Remove any legacy passkey flags
+    localStorage.removeItem('aazhian_faceid_id');
 
-      // 2. Trigger Safari AutoFill popup by focusing hidden input
+    // Trigger Safari native AutoFill with Face ID
+    window.triggerFaceId = function() {
       const inp = document.getElementById('vault-pin-autofill');
       if (inp) {
         inp.style.pointerEvents = 'auto';
+        inp.value = '';
         inp.focus();
       }
     };
@@ -88,33 +65,6 @@
         }
       });
     }
-
-    // Function to enroll WebAuthn Face ID on first PIN unlock
-    window.enrollFaceIdIfSupported = async function() {
-      if (window.PublicKeyCredential && !localStorage.getItem('aazhian_faceid_id')) {
-        try {
-          const challenge = new Uint8Array(32);
-          window.crypto.getRandomValues(challenge);
-          const userId = new Uint8Array(16);
-          window.crypto.getRandomValues(userId);
-          const cred = await navigator.credentials.create({
-            publicKey: {
-              challenge: challenge,
-              rp: { name: "Aazhian GSRT Vault", id: window.location.hostname },
-              user: { id: userId, name: "owner@aazhian.com", displayName: "Aazhian Owner" },
-              pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-              authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
-              timeout: 60000,
-              attestation: "none"
-            }
-          });
-          if (cred) {
-            const newId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
-            localStorage.setItem('aazhian_faceid_id', newId);
-          }
-        } catch (_) {}
-      }
-    };
   </script>
 
   <script src="flutter_bootstrap.js" async></script>
