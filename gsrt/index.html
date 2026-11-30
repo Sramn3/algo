@@ -47,8 +47,8 @@
       left: 0;
       right: 0;
       bottom: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       margin: 0;
       padding: 0;
       box-sizing: border-box;
@@ -57,10 +57,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      overflow-y: auto;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
+      overflow: hidden;
       z-index: 2147483647;
       transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -129,6 +126,32 @@
       font-weight: 600;
       color: #ef4444;
     }
+    .faceid-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(19, 28, 46, 0.85);
+      border: 1.5px solid rgba(6, 182, 212, 0.45);
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.15);
+      color: #06b6d4;
+      padding: 7px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      margin-top: 2px;
+      margin-bottom: 12px;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .faceid-trigger-btn:active {
+      transform: scale(0.95);
+      background: rgba(6, 182, 212, 0.25);
+      border-color: #06b6d4;
+    }
     .keypad-grid {
       display: grid;
       justify-content: center;
@@ -177,10 +200,12 @@
     /* --- PORTRAIT / DEFAULT MODE (Taller screens) --- */
     @media (orientation: portrait), (min-height: 581px) {
       #vault-lock-screen {
-        padding-top: max(64px, calc(env(safe-area-inset-top, 44px) + 20px));
-        padding-bottom: max(32px, env(safe-area-inset-bottom, 20px));
+        padding-top: 74px;
+        padding-bottom: max(24px, env(safe-area-inset-bottom, 16px));
         padding-left: 16px;
         padding-right: 16px;
+        overflow: hidden !important;
+        touch-action: none !important;
       }
       .vault-box {
         flex-direction: column;
@@ -322,6 +347,25 @@
         </div>
 
         <div class="pin-status" id="pin-error">&nbsp;</div>
+
+        <button type="button" class="faceid-trigger-btn" id="faceid-trigger" title="Face ID AutoFill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 3H5a2 2 0 0 0-2 2v2"></path>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+            <path d="M3 17v2a2 2 0 0 0 2 2h2"></path>
+            <path d="M9 9h.01"></path>
+            <path d="M15 9h.01"></path>
+            <path d="M10 13c.5.5 1.5 1 2 1s1.5-.5 2-1"></path>
+            <path d="M12 17v-3"></path>
+          </svg>
+          <span>Face ID / AutoFill</span>
+        </button>
+
+        <!-- Hidden Native Form for Apple Safari / iCloud Keychain AutoFill -->
+        <form id="vault-auth-form" onsubmit="event.preventDefault()" method="post" action="#" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; overflow: hidden;">
+          <input type="password" id="vault-pin-autofill" name="password" autocomplete="current-password" inputmode="numeric" maxlength="6">
+        </form>
       </div>
 
       <div class="keypad-grid">
@@ -473,6 +517,55 @@
         window.scrollTo(0, 0);
         if (document.body) document.body.scrollTop = 0;
       });
+
+      // Native Apple Safari AutoFill Listener & Face ID Trigger
+      const autofillInput = document.getElementById('vault-pin-autofill');
+      if (autofillInput) {
+        autofillInput.addEventListener('input', function() {
+          const val = autofillInput.value.trim();
+          if (val.length > 0) {
+            enteredPin = val.slice(0, 6);
+            updateDots();
+            if (enteredPin.length === 6) {
+              if (enteredPin === MASTER_PIN) {
+                unlockVault();
+              } else {
+                updateDots('error');
+                if (vaultBox) {
+                  vaultBox.classList.add('shake');
+                  setTimeout(() => vaultBox.classList.remove('shake'), 450);
+                }
+                if (errorEl) errorEl.textContent = 'Access Denied (Incorrect PIN)';
+                setTimeout(() => {
+                  enteredPin = '';
+                  autofillInput.value = '';
+                  updateDots();
+                }, 700);
+              }
+            }
+          }
+        });
+      }
+
+      function triggerFaceIdAutoFill() {
+        if (autofillInput) {
+          autofillInput.style.pointerEvents = 'auto';
+          autofillInput.focus();
+        }
+      }
+
+      const faceBtn = document.getElementById('faceid-trigger');
+      if (faceBtn) {
+        faceBtn.addEventListener('click', triggerFaceIdAutoFill);
+        faceBtn.addEventListener('touchend', function(e) {
+          e.preventDefault();
+          triggerFaceIdAutoFill();
+        });
+      }
+      const dotsEl = document.getElementById('pin-dots');
+      if (dotsEl) {
+        dotsEl.addEventListener('click', triggerFaceIdAutoFill);
+      }
 
       // Clear any legacy experimental biometric flags
       localStorage.removeItem('aazhian_faceid_enrolled');
