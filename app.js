@@ -7,8 +7,8 @@ const STORAGE_AUTH_KEY = 'algo_rd_auth_v2';
 const STORAGE_URLS_KEY = 'algo_rd_urls';
 const STORAGE_VERSION_KEY = 'algo_rd_version';
 const CURRENT_VERSION = '5.1';
-const MASTER_PIN = '994463';
-const MASTER_PIN_HASH = '133041f0e9356f3489f2b65796e2bcaa54b61beab81b5774f1340f86fabf6c7e';
+const MASTER_PIN = '884463';
+const MASTER_PIN_HASH = 'aed35c0db79df63cd6b0b6312e374f41c1cc0982658ceafbdee2d102a9d60723';
 
 // Default upper grid sites: Groww, Zerodha, Dhan, TradingView (User-requested defaults)
 const DEFAULT_URLS = [
