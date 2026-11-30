@@ -180,3 +180,11 @@ body {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+/* Master PIN Masking - Guarantee Numbers Are Completely Hidden Behind Bullets */
+#login-pin-input {
+    -webkit-text-security: disc !important;
+    text-security: disc !important;
+    letter-spacing: 0.35em !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
