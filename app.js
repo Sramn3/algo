@@ -150,7 +150,6 @@ window.openLoginModal = function() {
     if (modal) modal.classList.remove('hidden');
     const input = document.getElementById('login-pin-input');
     if (input) {
-        input.value = '';
         setTimeout(() => {
             input.focus();
         }, 150);
