@@ -352,8 +352,8 @@
     try {
       const challenge = new Uint8Array(32);
       global.crypto.getRandomValues(challenge);
-      const userId = new Uint8Array(16);
-      global.crypto.getRandomValues(userId);
+      // Deterministic per-app user.id so Apple Keychain replaces the old Passkey in-place on PIN change
+      const userId = new TextEncoder().encode('AAZHIAN_PASSKEY_USER_' + key);
       const cred = await navigator.credentials.create({
         publicKey: {
           challenge: challenge,
@@ -369,6 +369,7 @@
           ],
           authenticatorSelection: {
             authenticatorAttachment: 'platform',
+            residentKey: 'preferred',
             userVerification: 'required'
           },
           timeout: 60000,
