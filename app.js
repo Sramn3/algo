@@ -3,12 +3,11 @@
  * Domain: algo.aazhian.com
  */
 
-const STORAGE_AUTH_KEY = 'algo_rd_auth_v2';
 const STORAGE_URLS_KEY = 'algo_rd_urls';
 const STORAGE_VERSION_KEY = 'algo_rd_version';
-const CURRENT_VERSION = '5.1';
-const MASTER_PIN = '884463';
-const MASTER_PIN_HASH = 'aed35c0db79df63cd6b0b6312e374f41c1cc0982658ceafbdee2d102a9d60723';
+const CURRENT_VERSION = '5.3';
+const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
+let isMainSessionAuth = false;
 
 // Default upper grid sites: Groww, Zerodha, Dhan, TradingView (User-requested defaults)
 const DEFAULT_URLS = [
@@ -77,16 +76,20 @@ function registerServiceWorker() {
 
 /**
  * Auto-login in Standalone PWA Mode
- * ONLY auto-login if this device has already verified Master PIN 994463!
+ * ONLY auto-login if this device holds a valid token matching the live GDrive Sheet!
  */
-function handlePwaAutoLogin() {
-    const isAuth = isUserAuthenticated();
-    if (isAuth) {
-        checkInitialAuthState();
-        switchView('browserView');
-    } else {
-        checkInitialAuthState();
-        switchView('labView');
+async function handlePwaAutoLogin() {
+    isMainSessionAuth = false;
+    checkInitialAuthState();
+    switchView('labView');
+
+    if (window.AazhianVault && !sessionStorage.getItem('algo_main_logged_out')) {
+        const state = await window.AazhianVault.checkLaunchState('Main', VAULT_SHEET_URL);
+        if (state.mode === 'TRUSTED') {
+            isMainSessionAuth = true;
+            checkInitialAuthState();
+            switchView('browserView');
+        }
     }
 }
 
@@ -117,10 +120,10 @@ window.switchView = function(viewId, shouldScroll = false) {
 };
 
 /**
- * Authentication (Master PIN: 994463)
+ * Authentication (Verified dynamically via GDrive/vault_pins.csv)
  */
 function isUserAuthenticated() {
-    return localStorage.getItem(STORAGE_AUTH_KEY) === MASTER_PIN_HASH;
+    return isMainSessionAuth;
 }
 
 function checkInitialAuthState() {
@@ -161,22 +164,24 @@ window.closeLoginModal = function() {
     if (modal) modal.classList.add('hidden');
 };
 
-window.handleLoginSubmit = function(e) {
+window.handleLoginSubmit = async function(e) {
     if (e) e.preventDefault();
     const inputVal = document.getElementById('login-pin-input')?.value.trim();
 
-    // Verify Master PIN 994463
-    if (inputVal === MASTER_PIN) {
-        localStorage.setItem(STORAGE_AUTH_KEY, MASTER_PIN_HASH);
+    if (!window.AazhianVault) {
+        alert('Vault Engine தயாராகவில்லை!');
+        return;
+    }
+
+    const res = await window.AazhianVault.verifyPinAndBind('Main', inputVal, VAULT_SHEET_URL);
+    if (res.ok) {
+        sessionStorage.removeItem('algo_main_logged_out');
+        isMainSessionAuth = true;
         checkInitialAuthState();
         closeLoginModal();
         switchView('browserView');
-
-        // Clear any previous experimental biometric passkey flags
-        localStorage.removeItem('aazhian_faceid_enrolled');
-        localStorage.removeItem('aazhian_faceid_id');
     } else {
-        alert('தவறான ரகசிய எண்! அனுமதி மறுக்கப்பட்டது (Access Denied).');
+        alert(res.error || 'தவறான ரகசிய எண்! அனுமதி மறுக்கப்பட்டது (Access Denied).');
         const input = document.getElementById('login-pin-input');
         if (input) {
             input.value = '';
@@ -186,15 +191,20 @@ window.handleLoginSubmit = function(e) {
 };
 
 window.resetAppPasscode = function() {
-    localStorage.removeItem(STORAGE_AUTH_KEY);
+    isMainSessionAuth = false;
+    sessionStorage.setItem('algo_main_logged_out', '1');
+    if (window.AazhianVault) window.AazhianVault.clearAppTrust('Main');
     alert('லாக் அவுட் செய்யப்பட்டது! மீண்டும் நுழைய 6-இலக்க மாஸ்டர் பின்னை உள்ளிடவும்.');
     location.reload();
 };
 
-window.quickDevLogin = function() {
+window.quickDevLogin = async function() {
     const pin = prompt('மாஸ்டர் பின்னை உள்ளிடவும்:');
-    if (pin === MASTER_PIN) {
-        localStorage.setItem(STORAGE_AUTH_KEY, MASTER_PIN_HASH);
+    if (!pin || !window.AazhianVault) return;
+    const res = await window.AazhianVault.verifyPinAndBind('Main', pin, VAULT_SHEET_URL);
+    if (res.ok) {
+        sessionStorage.removeItem('algo_main_logged_out');
+        isMainSessionAuth = true;
         checkInitialAuthState();
         closeLoginModal();
         switchView('browserView');
@@ -205,7 +215,9 @@ window.quickDevLogin = function() {
 
 window.logoutWorkspace = function() {
     if (confirm('சஃபாரி ஹப்பிலிருந்து வெளியேற விரும்புகிறீர்களா? மீண்டும் நுழைய மாஸ்டர் பின் தேவைப்படும்.')) {
-        localStorage.removeItem(STORAGE_AUTH_KEY);
+        isMainSessionAuth = false;
+        sessionStorage.setItem('algo_main_logged_out', '1');
+        if (window.AazhianVault) window.AazhianVault.clearAppTrust('Main');
         checkInitialAuthState();
         switchView('labView');
     }

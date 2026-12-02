@@ -33,19 +33,55 @@
   </style>
 </head>
 <body>
-  <!-- Native Form for Apple Safari / iCloud Keychain AutoFill -->
-  <form id="vault-auth-form" onsubmit="event.preventDefault()" method="post" action="#" style="position: absolute; opacity: 0.01; pointer-events: none; width: 10px; height: 10px; overflow: hidden; z-index: -1;">
-    <input type="text" name="username" autocomplete="username" value="Aazhian" style="position: absolute; opacity: 0; width: 1px; height: 1px;">
-    <input type="password" id="vault-pin-autofill" name="password" autocomplete="current-password" inputmode="numeric" maxlength="6">
-  </form>
-
+  <script src="../vault_engine.js"></script>
   <script>
-    // Clean any legacy biometric flags
-    localStorage.removeItem('aazhian_faceid_id');
-    localStorage.removeItem('aazhian_faceid_bound_pin');
+    const VAULT_APP_ID = 'GSINAV';
+    const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
 
-    // Face ID trigger temporarily muted
-    window.triggerFaceId = function() {};
+    window.checkVaultLaunchState = async function(onResult) {
+      if (!window.AazhianVault) {
+        if (onResult) onResult('SHEET_ERROR', false, 'NO_ENGINE', 'Vault engine missing');
+        return;
+      }
+      const state = await window.AazhianVault.checkLaunchState(VAULT_APP_ID, VAULT_SHEET_URL);
+      if (onResult) {
+        onResult(state.mode, Boolean(state.faceIdReady), state.reason || '', state.message || '');
+      }
+    };
+
+    window.verifyVaultPin = async function(pin, onSuccess, onError) {
+      if (!window.AazhianVault) {
+        if (onError) onError('Vault engine missing');
+        return;
+      }
+      const res = await window.AazhianVault.verifyPinAndBind(VAULT_APP_ID, pin, VAULT_SHEET_URL);
+      if (res.ok) {
+        if (onSuccess) onSuccess(Boolean(res.faceIdEnabled));
+      } else {
+        if (onError) onError(res.error || 'Incorrect PIN. Try again.');
+      }
+    };
+
+    window.triggerFaceId = async function() {
+      if (!window.AazhianVault) {
+        if (window.onFaceIdError) window.onFaceIdError('Vault engine missing');
+        return;
+      }
+      const res = await window.AazhianVault.verifyBoundFaceId(VAULT_APP_ID, VAULT_SHEET_URL);
+      if (res.ok) {
+        if (window.onFaceIdSuccess) window.onFaceIdSuccess();
+      } else {
+        if (window.onFaceIdError) window.onFaceIdError(res.error || 'Face ID failed. Enter PIN.');
+      }
+    };
+
+    window.enrollFaceIdIfSupported = async function() {
+      if (window.AazhianVault) {
+        await window.AazhianVault.enrollBoundFaceId(VAULT_APP_ID, VAULT_SHEET_URL);
+      }
+    };
+
+    window.lockVault = function() {};
   </script>
 
   <script src="flutter_bootstrap.js" async></script>

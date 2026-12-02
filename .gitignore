@@ -1,0 +1,3 @@
+# Keep local simulated GDrive sheet strictly out of public GitHub
+GDrive/
+.DS_Store

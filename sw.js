@@ -1,9 +1,10 @@
 // Aazhian Algo R&D - Ultra-Fast Stale-While-Revalidate Service Worker
-const CACHE_NAME = 'aazhian-algo-rd-v42';
+const CACHE_NAME = 'aazhian-algo-rd-v43';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './style.css',
+  './vault_engine.js',
   './app.js',
   './manifest.json',
   './assets/favicon.jpg',
@@ -41,8 +42,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Bypass sub-apps (GSRT and GSINAV have their own independent builds)
-  if (url.pathname.startsWith('/gsrt') || url.pathname.startsWith('/gsinav')) {
+  // Bypass sub-apps and live Vault Sheet (never cache GDrive PIN checks!)
+  if (url.pathname.startsWith('/gsrt') || url.pathname.startsWith('/gsinav') || url.pathname.startsWith('/GDrive')) {
     return;
   }
 
