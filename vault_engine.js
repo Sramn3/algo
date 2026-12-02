@@ -395,22 +395,27 @@
     return createPasskeyImmediately(appKey);
   }
 
-  async function verifyPinAndBind(appKey, enteredPin, endpointUrl) {
+  async function verifyPinAndBind(appKey, enteredPin, endpointUrl, options) {
     const key = appKey.toUpperCase();
     const deviceId = getOrCreateDeviceId();
     const cleanPin = String(enteredPin).trim();
-    const wasMissing = localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
+    const skipPasskey = Boolean(options && options.skipPasskey);
+    if (skipPasskey) {
+      localStorage.removeItem(FACEID_CRED_PREFIX + key);
+      localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
+    }
+    const wasMissing = !skipPasskey && localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
     if (wasMissing) {
       // Passkey was deleted or missing in Apple Settings -> turn enroll switch BACK ON!
       localStorage.removeItem(FACEID_CRED_PREFIX + key);
     }
-    const alreadyEnrolled = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
+    const alreadyEnrolled = skipPasskey || Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
 
     if (isAppsScriptUrl(endpointUrl)) {
       // Check in-memory launch hash first (<1ms) so WebAuthn prompt fires inside iOS user gesture!
       const cached = statusMemoryCache[key];
       let enrollPromise = null;
-      if (cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
+      if (!skipPasskey && cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
         const enteredHash = await computePinHash(key, cleanPin);
         if (enteredHash === cached.pinHash && global.PublicKeyCredential && navigator.credentials) {
           localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
@@ -453,8 +458,8 @@
       return {
         ok: true,
         deviceId: deviceId,
-        faceIdEnabled: Boolean(res.faceIdEnabled),
-        needsFaceIdEnroll: Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
+        faceIdEnabled: skipPasskey ? false : Boolean(res.faceIdEnabled),
+        needsFaceIdEnroll: !skipPasskey && Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
       };
     }
 

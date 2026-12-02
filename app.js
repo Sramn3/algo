@@ -39,9 +39,11 @@ let activeUrl = null;
 let equityChart = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 0. Clean any legacy experimental biometric flags
+    // Clear any experimental Passkey flags for Main website (Main uses classic Password AutoFill only)
     localStorage.removeItem('aazhian_faceid_enrolled');
     localStorage.removeItem('aazhian_faceid_id');
+    localStorage.removeItem('aazhian_vault_faceid_v3_MAIN');
+    localStorage.removeItem('aazhian_vault_faceid_missing_v3_MAIN');
 
     // 1. Service Worker for PWA
     registerServiceWorker();
@@ -173,7 +175,7 @@ window.handleLoginSubmit = async function(e) {
         return;
     }
 
-    const res = await window.AazhianVault.verifyPinAndBind('Main', inputVal, VAULT_SHEET_URL);
+    const res = await window.AazhianVault.verifyPinAndBind('Main', inputVal, VAULT_SHEET_URL, { skipPasskey: true });
     if (res.ok) {
         sessionStorage.removeItem('algo_main_logged_out');
         isMainSessionAuth = true;
@@ -201,7 +203,7 @@ window.resetAppPasscode = function() {
 window.quickDevLogin = async function() {
     const pin = prompt('மாஸ்டர் பின்னை உள்ளிடவும்:');
     if (!pin || !window.AazhianVault) return;
-    const res = await window.AazhianVault.verifyPinAndBind('Main', pin, VAULT_SHEET_URL);
+    const res = await window.AazhianVault.verifyPinAndBind('Main', pin, VAULT_SHEET_URL, { skipPasskey: true });
     if (res.ok) {
         sessionStorage.removeItem('algo_main_logged_out');
         isMainSessionAuth = true;
