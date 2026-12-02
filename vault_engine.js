@@ -43,6 +43,17 @@
     return /^https:\/\/script\.google\.com\//i.test(String(url || '').trim());
   }
 
+  function isStandalonePwa() {
+    try {
+      return Boolean(
+        (global.navigator && global.navigator.standalone === true) ||
+          (global.matchMedia && global.matchMedia('(display-mode: standalone)').matches)
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
   function sha256Fallback(ascii) {
     const rightRotate = (val, amount) => (val >>> amount) | (val << (32 - amount));
     const mathPow = Math.pow;
@@ -328,11 +339,12 @@
 
     const credId = localStorage.getItem(FACEID_CRED_PREFIX + key);
     const supportsWebAuthn = Boolean(global.PublicKeyCredential && navigator.credentials);
+    const allowBiometric = isStandalonePwa() && status.faceIdEnabled;
     return {
       mode: 'TRUSTED',
       trusted: true,
-      faceIdEnabled: status.faceIdEnabled,
-      faceIdReady: Boolean(status.faceIdEnabled && credId && supportsWebAuthn),
+      faceIdEnabled: allowBiometric,
+      faceIdReady: Boolean(allowBiometric && credId && supportsWebAuthn),
       reason: 'VERIFIED',
       deviceId: saved.deviceId
     };
@@ -388,6 +400,7 @@
   }
 
   async function enrollBoundFaceId(appKey, endpointUrl) {
+    if (!isStandalonePwa()) return false;
     const key = appKey.toUpperCase();
     if (localStorage.getItem(FACEID_CRED_PREFIX + key)) return true;
     const saved = readAppToken(key);
@@ -452,23 +465,24 @@
     return { ok: true, deviceId: deviceId };
   }
 
-  // Dedicated PWA Biometric Vault Auth (PIN-bound in-place Passkey + Google Sheet check)
+  // Dedicated PWA Biometric Vault Auth (PIN-bound in-place Passkey strictly in Standalone PWA; PIN-only in browser)
   async function verifyPinAndBind(appKey, enteredPin, endpointUrl) {
     const key = appKey.toUpperCase();
     const deviceId = getOrCreateDeviceId();
     const cleanPin = String(enteredPin).trim();
-    const wasMissing = localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
+    const standalone = isStandalonePwa();
+    const wasMissing = standalone && localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
     if (wasMissing) {
       // Passkey was deleted or missing in Apple Settings -> turn enroll switch BACK ON!
       localStorage.removeItem(FACEID_CRED_PREFIX + key);
     }
-    const alreadyEnrolled = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
+    const alreadyEnrolled = !standalone || Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
 
     if (isAppsScriptUrl(endpointUrl)) {
       // Check in-memory launch hash first (<1ms) so WebAuthn prompt fires inside iOS user gesture!
       const cached = statusMemoryCache[key];
       let enrollPromise = null;
-      if (cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
+      if (standalone && cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
         const enteredHash = await computePinHash(key, cleanPin);
         if (enteredHash === cached.pinHash && global.PublicKeyCredential && navigator.credentials) {
           localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
@@ -502,8 +516,8 @@
       return {
         ok: true,
         deviceId: deviceId,
-        faceIdEnabled: Boolean(res.faceIdEnabled),
-        needsFaceIdEnroll: Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
+        faceIdEnabled: standalone && Boolean(res.faceIdEnabled),
+        needsFaceIdEnroll: standalone && Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
       };
     }
 
@@ -528,12 +542,15 @@
     return {
       ok: true,
       deviceId: deviceId,
-      faceIdEnabled: row.faceIdEnabled,
-      needsFaceIdEnroll: row.faceIdEnabled && !localStorage.getItem(FACEID_CRED_PREFIX + key)
+      faceIdEnabled: standalone && row.faceIdEnabled,
+      needsFaceIdEnroll: standalone && row.faceIdEnabled && !localStorage.getItem(FACEID_CRED_PREFIX + key)
     };
   }
 
   async function verifyBoundFaceId(appKey, endpointUrl) {
+    if (!isStandalonePwa()) {
+      return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
+    }
     const key = appKey.toUpperCase();
     const state = await checkLaunchState(appKey, endpointUrl);
 
