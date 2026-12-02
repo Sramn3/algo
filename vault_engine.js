@@ -317,6 +317,8 @@
 
   async function enrollBoundFaceId(appKey, endpointUrl) {
     const key = appKey.toUpperCase();
+    // Already enrolled on this browser/PWA -> switch is OFF, never prompt again!
+    if (localStorage.getItem(FACEID_CRED_PREFIX + key)) return true;
     if (!global.PublicKeyCredential || !navigator.credentials) return false;
     const state = await checkLaunchState(appKey, endpointUrl);
     if (!state.trusted || !state.faceIdEnabled) return false;
