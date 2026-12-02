@@ -285,22 +285,7 @@
     return status;
   }
 
-  async function checkLaunchState(appKey, endpointUrl) {
-    const key = appKey.toUpperCase();
-    let status;
-    try {
-      status = await fetchRemoteStatus(appKey, endpointUrl);
-    } catch (err) {
-      return {
-        mode: 'SHEET_ERROR',
-        trusted: false,
-        faceIdReady: false,
-        faceIdEnabled: false,
-        reason: 'SHEET_UNREACHABLE',
-        message: 'Vault Sheet unreachable (' + err.message + ')'
-      };
-    }
-
+  function evaluateStatus(key, status) {
     if (status.lockdown) {
       clearAppTrust(key);
       return {
@@ -348,6 +333,24 @@
       reason: 'VERIFIED',
       deviceId: saved.deviceId
     };
+  }
+
+  async function checkLaunchState(appKey, endpointUrl) {
+    const key = appKey.toUpperCase();
+    let status;
+    try {
+      status = await fetchRemoteStatus(appKey, endpointUrl);
+    } catch (err) {
+      return {
+        mode: 'SHEET_ERROR',
+        trusted: false,
+        faceIdReady: false,
+        faceIdEnabled: false,
+        reason: 'SHEET_UNREACHABLE',
+        message: 'Vault Sheet unreachable (' + err.message + ')'
+      };
+    }
+    return evaluateStatus(key, status);
   }
 
   // Triggered synchronously inside user gesture when Passkey is NOT enrolled yet
@@ -547,18 +550,12 @@
     };
   }
 
-  async function verifyBoundFaceId(appKey, endpointUrl) {
-    if (!isStandalonePwa()) {
-      return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
-    }
-    const key = appKey.toUpperCase();
-    const state = await checkLaunchState(appKey, endpointUrl);
-
+  function stateBlockError(state) {
     if (state.mode === 'SHEET_ERROR' || state.mode === 'LOCKDOWN') {
       return { ok: false, error: state.message };
     }
     if (state.reason === 'PIN_CHANGED') {
-      return { ok: false, invalidated: true, error: 'Sheet PIN changed! Enter new PIN.' };
+      return { ok: false, invalidated: true, error: 'Sheet PIN updated. Enter new PIN.' };
     }
     if (!state.trusted) {
       return { ok: false, error: 'Enter Sheet PIN first to bind device.' };
@@ -566,12 +563,10 @@
     if (!state.faceIdEnabled) {
       return { ok: false, error: 'Face ID disabled in Sheet.' };
     }
+    return null;
+  }
 
-    const credId = localStorage.getItem(FACEID_CRED_PREFIX + key);
-    if (!credId || !global.PublicKeyCredential || !navigator.credentials) {
-      return { ok: false, error: 'Face ID not enrolled on this device yet. Enter PIN.' };
-    }
-
+  async function runPasskeyAssertion(key, credId) {
     try {
       const challenge = new Uint8Array(32);
       global.crypto.getRandomValues(challenge);
@@ -600,13 +595,71 @@
     }
   }
 
+  // Way 1 (GSINAV): Single Google Sheet check — reuses fresh statusMemoryCache (<10s) to avoid duplicate round-trip
+  async function verifyBoundFaceId(appKey, endpointUrl) {
+    if (!isStandalonePwa()) {
+      return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
+    }
+    const key = appKey.toUpperCase();
+    const cached = statusMemoryCache[key];
+    const state =
+      cached && Date.now() - cached.fetchedAt < 10000
+        ? evaluateStatus(key, cached)
+        : await checkLaunchState(appKey, endpointUrl);
+
+    const blocked = stateBlockError(state);
+    if (blocked) return blocked;
+
+    const credId = localStorage.getItem(FACEID_CRED_PREFIX + key);
+    if (!credId || !global.PublicKeyCredential || !navigator.credentials) {
+      return { ok: false, error: 'Face ID not enrolled on this device yet. Enter PIN.' };
+    }
+
+    return runPasskeyAssertion(key, credId);
+  }
+
+  // Way 2 (GSRT): Synchronous local readiness check (0ms) + Instant Parallel Face ID & Google Sheet verification
+  function hasLocalFaceIdReady(appKey) {
+    if (!isStandalonePwa()) return false;
+    const key = appKey.toUpperCase();
+    const saved = readAppToken(key);
+    const credId = localStorage.getItem(FACEID_CRED_PREFIX + key);
+    const supportsWebAuthn = Boolean(global.PublicKeyCredential && navigator.credentials);
+    return Boolean(saved && saved.pinHash && credId && supportsWebAuthn);
+  }
+
+  async function verifyFaceIdFastParallel(appKey, endpointUrl) {
+    if (!isStandalonePwa()) {
+      return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
+    }
+    const key = appKey.toUpperCase();
+    const credId = localStorage.getItem(FACEID_CRED_PREFIX + key);
+    const saved = readAppToken(key);
+    if (!saved || !saved.pinHash || !credId || !global.PublicKeyCredential || !navigator.credentials) {
+      const state = await checkLaunchState(appKey, endpointUrl);
+      const blocked = stateBlockError(state);
+      return blocked || { ok: false, error: 'Face ID not enrolled on this device yet. Enter PIN.' };
+    }
+
+    // Launch Face ID biometric prompt + Google Sheet status verification in parallel (0ms wait!)
+    const sheetPromise = checkLaunchState(appKey, endpointUrl);
+    const bioPromise = runPasskeyAssertion(key, credId);
+    const [state, bioRes] = await Promise.all([sheetPromise, bioPromise]);
+
+    const blocked = stateBlockError(state);
+    if (blocked) return blocked;
+    return bioRes;
+  }
+
   global.AazhianVault = {
     checkWebsiteSession: checkWebsiteSession,
     verifyWebsitePin: verifyWebsitePin,
     checkLaunchState: checkLaunchState,
+    hasLocalFaceIdReady: hasLocalFaceIdReady,
     verifyPinAndBind: verifyPinAndBind,
     enrollBoundFaceId: enrollBoundFaceId,
     verifyBoundFaceId: verifyBoundFaceId,
+    verifyFaceIdFastParallel: verifyFaceIdFastParallel,
     clearAppTrust: clearAppTrust
   };
 })(window);
