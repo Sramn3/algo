@@ -33,7 +33,7 @@
   </style>
 </head>
 <body>
-  <script src="../vault_engine.js?v=51"></script>
+  <script src="../vault_engine.js?v=52"></script>
   <script>
     const VAULT_APP_ID = 'GSRT';
     const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
@@ -76,7 +76,9 @@
       if (res.ok) {
         if (window.onFaceIdSuccess) window.onFaceIdSuccess();
       } else {
-        if (window.onFaceIdError) window.onFaceIdError(res.error || 'Face ID failed. Enter PIN.');
+        if (window.onFaceIdError) {
+          window.onFaceIdError(res.cancelled ? '' : (res.error || 'Face ID failed. Enter PIN.'));
+        }
       }
     };
 

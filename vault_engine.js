@@ -16,6 +16,7 @@
 
   // In-memory only (cleared on reload; never persisted to localStorage)
   const statusMemoryCache = {};
+  const faceIdSessionFails = {};
 
   // Scrub legacy keys from earlier versions so v3 enrolls cleanly once and switches off
   [
@@ -513,6 +514,7 @@
         return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
       }
 
+      faceIdSessionFails[key] = 0;
       saveVerifiedToken(key, deviceId, res.pinHash);
 
       const enrolledNow = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
@@ -583,15 +585,22 @@
         }
       });
       if (assertion) {
+        faceIdSessionFails[key] = 0;
         localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
         return { ok: true };
       }
-      localStorage.setItem(FACEID_MISSING_FLAG_PREFIX + key, '1');
-      return { ok: false, error: 'Passkey missing or failed. Enter PIN.' };
+      return { ok: false, cancelled: true, error: '' };
     } catch (e) {
-      // Mark passkey missing/failed so next valid PIN turns the enroll switch back ON!
-      localStorage.setItem(FACEID_MISSING_FLAG_PREFIX + key, '1');
-      return { ok: false, error: 'Passkey missing or failed. Enter PIN.' };
+      faceIdSessionFails[key] = (faceIdSessionFails[key] || 0) + 1;
+      const errName = (e && e.name) || '';
+      const hardMissing = errName === 'InvalidStateError' || errName === 'NotFoundError';
+      if (hardMissing || faceIdSessionFails[key] >= 2) {
+        // Genuine missing Passkey or explicit retry failure -> re-enable Passkey switch on next PIN!
+        localStorage.setItem(FACEID_MISSING_FLAG_PREFIX + key, '1');
+        return { ok: false, error: 'Passkey missing. Enter PIN to re-link.' };
+      }
+      // 1st Cancel -> user chose to type PIN manually; keep Passkey intact & do NOT prompt Save Key!
+      return { ok: false, cancelled: true, error: '' };
     }
   }
 

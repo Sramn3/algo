@@ -33,10 +33,14 @@
   </style>
 </head>
 <body>
-  <script src="../vault_engine.js?v=51"></script>
+  <script src="../vault_engine.js?v=52"></script>
   <script>
     const VAULT_APP_ID = 'GSINAV';
     const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
+
+    window.isLocalFaceIdReady = function() {
+      return Boolean(window.AazhianVault && window.AazhianVault.hasLocalFaceIdReady(VAULT_APP_ID));
+    };
 
     window.checkVaultLaunchState = async function(onResult) {
       if (!window.AazhianVault) {
@@ -62,16 +66,19 @@
       }
     };
 
+    // Way 2 (GSINAV): Instant parallel Face ID + Google Sheet check
     window.triggerFaceId = async function() {
       if (!window.AazhianVault) {
         if (window.onFaceIdError) window.onFaceIdError('Vault engine missing');
         return;
       }
-      const res = await window.AazhianVault.verifyBoundFaceId(VAULT_APP_ID, VAULT_SHEET_URL);
+      const res = await window.AazhianVault.verifyFaceIdFastParallel(VAULT_APP_ID, VAULT_SHEET_URL);
       if (res.ok) {
         if (window.onFaceIdSuccess) window.onFaceIdSuccess();
       } else {
-        if (window.onFaceIdError) window.onFaceIdError(res.error || 'Face ID failed. Enter PIN.');
+        if (window.onFaceIdError) {
+          window.onFaceIdError(res.cancelled ? '' : (res.error || 'Face ID failed. Enter PIN.'));
+        }
       }
     };
 
