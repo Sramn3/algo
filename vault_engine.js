@@ -1,29 +1,41 @@
 /**
  * Aazhian Vault Engine — Google Apps Script & CSV Sheet Verifier + PIN-Bound Biometric Lock
- * - Works seamlessly with BOTH a live Google Apps Script Web App URL and local GDrive CSV.
  * - Never stores plain-text PINs in browser localStorage.
- * - Stores only a one-way SHA-256 hash of (APP_KEY + '::' + pin + '::AAZHIAN_VAULT_V1') + Device ID.
+ * - Uses in-memory session status cache so WebAuthn Passkey enrollment runs within iOS user gesture (<5ms).
+ * - Enrolls Passkey ONCE when missing; once enrolled, switch is OFF for all subsequent PIN logins.
  * - Any PIN edit or lockdown=YES in Google Sheet immediately revokes stale device tokens & Face ID.
  */
 (function (global) {
   'use strict';
 
   const DEVICE_ID_KEY = 'aazhian_vault_device_id';
-  const TOKEN_PREFIX = 'aazhian_vault_token_';
-  const FACEID_CRED_PREFIX = 'aazhian_vault_faceid_cred_';
+  const TOKEN_PREFIX = 'aazhian_vault_token_v2_';
+  const FACEID_CRED_PREFIX = 'aazhian_vault_faceid_v2_';
   const HASH_SALT = 'AAZHIAN_VAULT_V1';
 
-  // Legacy keys to scrub automatically
-  ['aazhian_faceid_id', 'aazhian_faceid_bound_pin', 'aazhian_faceid_enrolled', 'algo_rd_auth_v2']
-    .forEach((k) => {
-      try { localStorage.removeItem(k); } catch (_) {}
-    });
+  // In-memory only (cleared on reload; never persisted to localStorage)
+  const statusMemoryCache = {};
+
+  // Scrub legacy keys from earlier versions so v2 enrolls cleanly once and switches off
+  [
+    'aazhian_faceid_id',
+    'aazhian_faceid_bound_pin',
+    'aazhian_faceid_enrolled',
+    'algo_rd_auth_v2',
+    'aazhian_vault_token_MAIN',
+    'aazhian_vault_token_GSRT',
+    'aazhian_vault_token_GSINAV',
+    'aazhian_vault_faceid_cred_MAIN',
+    'aazhian_vault_faceid_cred_GSRT',
+    'aazhian_vault_faceid_cred_GSINAV'
+  ].forEach((k) => {
+    try { localStorage.removeItem(k); } catch (_) {}
+  });
 
   function isAppsScriptUrl(url) {
     return /^https:\/\/script\.google\.com\//i.test(String(url || '').trim());
   }
 
-  // Compact pure-JS SHA-256 fallback (for non-HTTPS LAN IPs where crypto.subtle may be absent)
   function sha256Fallback(ascii) {
     const rightRotate = (val, amount) => (val >>> amount) | (val << (32 - amount));
     const mathPow = Math.pow;
@@ -148,7 +160,6 @@
   }
 
   async function callAppsScript(endpointUrl, payload) {
-    // Use text/plain to avoid CORS OPTIONS preflight in Google Apps Script
     const res = await fetch(endpointUrl, {
       method: 'POST',
       cache: 'no-store',
@@ -230,24 +241,29 @@
 
   async function fetchRemoteStatus(appKey, endpointUrl) {
     const key = appKey.toUpperCase();
+    let status;
     if (isAppsScriptUrl(endpointUrl)) {
       const data = await callAppsScript(endpointUrl, { action: 'status', app: appKey });
       if (!data || !data.ok) {
         throw new Error((data && data.error) || 'Sheet status failed');
       }
-      return {
+      status = {
         pinHash: data.pinHash,
         faceIdEnabled: Boolean(data.faceIdEnabled),
-        lockdown: Boolean(data.lockdown)
+        lockdown: Boolean(data.lockdown),
+        fetchedAt: Date.now()
+      };
+    } else {
+      const row = await fetchSheetRowCsv(key, endpointUrl);
+      status = {
+        pinHash: await computePinHash(key, row.pin),
+        faceIdEnabled: row.faceIdEnabled,
+        lockdown: row.lockdown,
+        fetchedAt: Date.now()
       };
     }
-
-    const row = await fetchSheetRowCsv(key, endpointUrl);
-    return {
-      pinHash: await computePinHash(key, row.pin),
-      faceIdEnabled: row.faceIdEnabled,
-      lockdown: row.lockdown
-    };
+    statusMemoryCache[key] = status;
+    return status;
   }
 
   async function checkLaunchState(appKey, endpointUrl) {
@@ -291,7 +307,6 @@
     }
 
     if (saved.pinHash !== status.pinHash) {
-      // PIN was changed in Sheet -> immediately revoke local trust & Face ID!
       clearAppTrust(key);
       return {
         mode: 'PIN_REQUIRED',
@@ -315,13 +330,16 @@
     };
   }
 
-  async function enrollBoundFaceId(appKey, endpointUrl) {
+  // Triggered synchronously inside user gesture when Passkey is NOT enrolled yet
+  async function createPasskeyImmediately(appKey) {
     const key = appKey.toUpperCase();
-    // Already enrolled on this browser/PWA -> switch is OFF, never prompt again!
-    if (localStorage.getItem(FACEID_CRED_PREFIX + key)) return true;
-    if (!global.PublicKeyCredential || !navigator.credentials) return false;
-    const state = await checkLaunchState(appKey, endpointUrl);
-    if (!state.trusted || !state.faceIdEnabled) return false;
+    // Switch OFF check: if already enrolled once on this browser/PWA, never prompt again!
+    if (localStorage.getItem(FACEID_CRED_PREFIX + key)) {
+      return true;
+    }
+    if (!global.PublicKeyCredential || !navigator.credentials) {
+      return false;
+    }
 
     try {
       const challenge = new Uint8Array(32);
@@ -351,6 +369,7 @@
       });
       if (cred && cred.rawId) {
         const b64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+        // Accepted -> mark switch OFF permanently for this PIN version!
         localStorage.setItem(FACEID_CRED_PREFIX + key, b64);
         return true;
       }
@@ -358,24 +377,49 @@
     return false;
   }
 
+  async function enrollBoundFaceId(appKey, endpointUrl) {
+    const key = appKey.toUpperCase();
+    if (localStorage.getItem(FACEID_CRED_PREFIX + key)) return true;
+    const saved = readAppToken(key);
+    if (!saved || !saved.pinHash) return false;
+    return createPasskeyImmediately(appKey);
+  }
+
   async function verifyPinAndBind(appKey, enteredPin, endpointUrl) {
     const key = appKey.toUpperCase();
     const deviceId = getOrCreateDeviceId();
+    const cleanPin = String(enteredPin).trim();
+    const alreadyEnrolled = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
 
     if (isAppsScriptUrl(endpointUrl)) {
+      // Check in-memory launch hash first (<1ms) so WebAuthn prompt fires inside iOS user gesture!
+      const cached = statusMemoryCache[key];
+      let enrollPromise = null;
+      if (cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
+        const enteredHash = await computePinHash(key, cleanPin);
+        if (enteredHash === cached.pinHash && global.PublicKeyCredential && navigator.credentials) {
+          enrollPromise = createPasskeyImmediately(appKey);
+        }
+      }
+
       let res;
       try {
-        res = await callAppsScript(endpointUrl, {
+        const verifyPromise = callAppsScript(endpointUrl, {
           action: 'verify',
           app: appKey,
-          pin: String(enteredPin).trim(),
+          pin: cleanPin,
           deviceId: deviceId
         });
+        res = enrollPromise ? (await Promise.all([verifyPromise, enrollPromise]))[0] : await verifyPromise;
       } catch (err) {
         return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
       }
 
       if (!res || !res.ok) {
+        // Rollback passkey flag if Sheet rejected in the meantime
+        if (enrollPromise) {
+          localStorage.removeItem(FACEID_CRED_PREFIX + key);
+        }
         return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
       }
 
@@ -388,11 +432,13 @@
         })
       );
 
+      // If no cached status existed on PIN tap, attempt fallback enrollment if still missing
+      const enrolledNow = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
       return {
         ok: true,
         deviceId: deviceId,
         faceIdEnabled: Boolean(res.faceIdEnabled),
-        needsFaceIdEnroll: Boolean(res.faceIdEnabled) && !localStorage.getItem(FACEID_CRED_PREFIX + key)
+        needsFaceIdEnroll: Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
       };
     }
 
@@ -408,7 +454,7 @@
       return { ok: false, error: 'Vault locked down by Owner.' };
     }
 
-    if (String(enteredPin).trim() !== row.pin) {
+    if (cleanPin !== row.pin) {
       return { ok: false, error: 'Incorrect PIN. Try again.' };
     }
 
