@@ -9,14 +9,15 @@
   'use strict';
 
   const DEVICE_ID_KEY = 'aazhian_vault_device_id';
-  const TOKEN_PREFIX = 'aazhian_vault_token_v2_';
-  const FACEID_CRED_PREFIX = 'aazhian_vault_faceid_v2_';
+  const TOKEN_PREFIX = 'aazhian_vault_token_v3_';
+  const FACEID_CRED_PREFIX = 'aazhian_vault_faceid_v3_';
+  const FACEID_MISSING_FLAG_PREFIX = 'aazhian_vault_faceid_missing_v3_';
   const HASH_SALT = 'AAZHIAN_VAULT_V1';
 
   // In-memory only (cleared on reload; never persisted to localStorage)
   const statusMemoryCache = {};
 
-  // Scrub legacy keys from earlier versions so v2 enrolls cleanly once and switches off
+  // Scrub legacy keys from earlier versions so v3 enrolls cleanly once and switches off
   [
     'aazhian_faceid_id',
     'aazhian_faceid_bound_pin',
@@ -27,7 +28,13 @@
     'aazhian_vault_token_GSINAV',
     'aazhian_vault_faceid_cred_MAIN',
     'aazhian_vault_faceid_cred_GSRT',
-    'aazhian_vault_faceid_cred_GSINAV'
+    'aazhian_vault_faceid_cred_GSINAV',
+    'aazhian_vault_token_v2_MAIN',
+    'aazhian_vault_token_v2_GSRT',
+    'aazhian_vault_token_v2_GSINAV',
+    'aazhian_vault_faceid_v2_MAIN',
+    'aazhian_vault_faceid_v2_GSRT',
+    'aazhian_vault_faceid_v2_GSINAV'
   ].forEach((k) => {
     try { localStorage.removeItem(k); } catch (_) {}
   });
@@ -228,6 +235,7 @@
     const key = appKey.toUpperCase();
     localStorage.removeItem(TOKEN_PREFIX + key);
     localStorage.removeItem(FACEID_CRED_PREFIX + key);
+    localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
   }
 
   function readAppToken(appKey) {
@@ -371,6 +379,7 @@
         const b64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
         // Accepted -> mark switch OFF permanently for this PIN version!
         localStorage.setItem(FACEID_CRED_PREFIX + key, b64);
+        localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
         return true;
       }
     } catch (_) {}
@@ -389,6 +398,11 @@
     const key = appKey.toUpperCase();
     const deviceId = getOrCreateDeviceId();
     const cleanPin = String(enteredPin).trim();
+    const wasMissing = localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
+    if (wasMissing) {
+      // Passkey was deleted or missing in Apple Settings -> turn enroll switch BACK ON!
+      localStorage.removeItem(FACEID_CRED_PREFIX + key);
+    }
     const alreadyEnrolled = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
 
     if (isAppsScriptUrl(endpointUrl)) {
@@ -398,6 +412,7 @@
       if (cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
         const enteredHash = await computePinHash(key, cleanPin);
         if (enteredHash === cached.pinHash && global.PublicKeyCredential && navigator.credentials) {
+          localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
           enrollPromise = createPasskeyImmediately(appKey);
         }
       }
@@ -514,11 +529,15 @@
         }
       });
       if (assertion) {
+        localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
         return { ok: true };
       }
-      return { ok: false, error: 'Biometric verification failed.' };
+      localStorage.setItem(FACEID_MISSING_FLAG_PREFIX + key, '1');
+      return { ok: false, error: 'Passkey missing or failed. Enter PIN.' };
     } catch (e) {
-      return { ok: false, error: 'Face ID cancelled or failed. Enter PIN.' };
+      // Mark passkey missing/failed so next valid PIN turns the enroll switch back ON!
+      localStorage.setItem(FACEID_MISSING_FLAG_PREFIX + key, '1');
+      return { ok: false, error: 'Passkey missing or failed. Enter PIN.' };
     }
   }
 

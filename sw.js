@@ -1,10 +1,10 @@
 // Aazhian Algo R&D - Ultra-Fast Stale-While-Revalidate Service Worker
-const CACHE_NAME = 'aazhian-algo-rd-v45';
+const CACHE_NAME = 'aazhian-algo-rd-v46';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './style.css',
-  './vault_engine.js?v=45',
+  './vault_engine.js?v=46',
   './app.js',
   './manifest.json',
   './assets/favicon.jpg',
