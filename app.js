@@ -5,7 +5,7 @@
 
 const STORAGE_URLS_KEY = 'algo_rd_urls';
 const STORAGE_VERSION_KEY = 'algo_rd_version';
-const CURRENT_VERSION = '5.3';
+const CURRENT_VERSION = '5.4';
 const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
 let isMainSessionAuth = false;
 
@@ -86,7 +86,7 @@ async function handlePwaAutoLogin() {
     switchView('labView');
 
     if (window.AazhianVault && !sessionStorage.getItem('algo_main_logged_out')) {
-        const state = await window.AazhianVault.checkLaunchState('Main', VAULT_SHEET_URL);
+        const state = await window.AazhianVault.checkWebsiteSession('Main', VAULT_SHEET_URL);
         if (state.mode === 'TRUSTED') {
             isMainSessionAuth = true;
             checkInitialAuthState();
@@ -175,7 +175,7 @@ window.handleLoginSubmit = async function(e) {
         return;
     }
 
-    const res = await window.AazhianVault.verifyPinAndBind('Main', inputVal, VAULT_SHEET_URL, { skipPasskey: true });
+    const res = await window.AazhianVault.verifyWebsitePin('Main', inputVal, VAULT_SHEET_URL);
     if (res.ok) {
         sessionStorage.removeItem('algo_main_logged_out');
         isMainSessionAuth = true;
@@ -203,7 +203,7 @@ window.resetAppPasscode = function() {
 window.quickDevLogin = async function() {
     const pin = prompt('மாஸ்டர் பின்னை உள்ளிடவும்:');
     if (!pin || !window.AazhianVault) return;
-    const res = await window.AazhianVault.verifyPinAndBind('Main', pin, VAULT_SHEET_URL, { skipPasskey: true });
+    const res = await window.AazhianVault.verifyWebsitePin('Main', pin, VAULT_SHEET_URL);
     if (res.ok) {
         sessionStorage.removeItem('algo_main_logged_out');
         isMainSessionAuth = true;

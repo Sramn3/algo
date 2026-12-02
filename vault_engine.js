@@ -395,27 +395,80 @@
     return createPasskeyImmediately(appKey);
   }
 
-  async function verifyPinAndBind(appKey, enteredPin, endpointUrl, options) {
+  function saveVerifiedToken(key, deviceId, pinHash) {
+    localStorage.setItem(
+      TOKEN_PREFIX + key,
+      JSON.stringify({
+        deviceId: deviceId,
+        pinHash: pinHash,
+        boundAt: new Date().toISOString()
+      })
+    );
+  }
+
+  // Dedicated Website Auth (no Passkey / WebAuthn — classic Password AutoFill + Google Sheet PIN check)
+  async function checkWebsiteSession(appKey, endpointUrl) {
+    return checkLaunchState(appKey, endpointUrl);
+  }
+
+  async function verifyWebsitePin(appKey, enteredPin, endpointUrl) {
     const key = appKey.toUpperCase();
     const deviceId = getOrCreateDeviceId();
     const cleanPin = String(enteredPin).trim();
-    const skipPasskey = Boolean(options && options.skipPasskey);
-    if (skipPasskey) {
-      localStorage.removeItem(FACEID_CRED_PREFIX + key);
-      localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
+
+    if (isAppsScriptUrl(endpointUrl)) {
+      let res;
+      try {
+        res = await callAppsScript(endpointUrl, {
+          action: 'verify',
+          app: appKey,
+          pin: cleanPin,
+          deviceId: deviceId
+        });
+      } catch (err) {
+        return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
+      }
+      if (!res || !res.ok) {
+        return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
+      }
+      saveVerifiedToken(key, deviceId, res.pinHash);
+      return { ok: true, deviceId: deviceId };
     }
-    const wasMissing = !skipPasskey && localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
+
+    let row;
+    try {
+      row = await fetchSheetRowCsv(key, endpointUrl);
+    } catch (err) {
+      return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
+    }
+    if (row.lockdown) {
+      clearAppTrust(key);
+      return { ok: false, error: 'Vault locked down by Owner.' };
+    }
+    if (cleanPin !== row.pin) {
+      return { ok: false, error: 'Incorrect PIN. Try again.' };
+    }
+    saveVerifiedToken(key, deviceId, await computePinHash(key, row.pin));
+    return { ok: true, deviceId: deviceId };
+  }
+
+  // Dedicated PWA Biometric Vault Auth (PIN-bound in-place Passkey + Google Sheet check)
+  async function verifyPinAndBind(appKey, enteredPin, endpointUrl) {
+    const key = appKey.toUpperCase();
+    const deviceId = getOrCreateDeviceId();
+    const cleanPin = String(enteredPin).trim();
+    const wasMissing = localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
     if (wasMissing) {
       // Passkey was deleted or missing in Apple Settings -> turn enroll switch BACK ON!
       localStorage.removeItem(FACEID_CRED_PREFIX + key);
     }
-    const alreadyEnrolled = skipPasskey || Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
+    const alreadyEnrolled = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
 
     if (isAppsScriptUrl(endpointUrl)) {
       // Check in-memory launch hash first (<1ms) so WebAuthn prompt fires inside iOS user gesture!
       const cached = statusMemoryCache[key];
       let enrollPromise = null;
-      if (!skipPasskey && cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
+      if (cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
         const enteredHash = await computePinHash(key, cleanPin);
         if (enteredHash === cached.pinHash && global.PublicKeyCredential && navigator.credentials) {
           localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
@@ -437,29 +490,20 @@
       }
 
       if (!res || !res.ok) {
-        // Rollback passkey flag if Sheet rejected in the meantime
         if (enrollPromise) {
           localStorage.removeItem(FACEID_CRED_PREFIX + key);
         }
         return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
       }
 
-      localStorage.setItem(
-        TOKEN_PREFIX + key,
-        JSON.stringify({
-          deviceId: deviceId,
-          pinHash: res.pinHash,
-          boundAt: new Date().toISOString()
-        })
-      );
+      saveVerifiedToken(key, deviceId, res.pinHash);
 
-      // If no cached status existed on PIN tap, attempt fallback enrollment if still missing
       const enrolledNow = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
       return {
         ok: true,
         deviceId: deviceId,
-        faceIdEnabled: skipPasskey ? false : Boolean(res.faceIdEnabled),
-        needsFaceIdEnroll: !skipPasskey && Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
+        faceIdEnabled: Boolean(res.faceIdEnabled),
+        needsFaceIdEnroll: Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
       };
     }
 
@@ -479,15 +523,7 @@
       return { ok: false, error: 'Incorrect PIN. Try again.' };
     }
 
-    const pinHash = await computePinHash(key, row.pin);
-    localStorage.setItem(
-      TOKEN_PREFIX + key,
-      JSON.stringify({
-        deviceId: deviceId,
-        pinHash: pinHash,
-        boundAt: new Date().toISOString()
-      })
-    );
+    saveVerifiedToken(key, deviceId, await computePinHash(key, row.pin));
 
     return {
       ok: true,
@@ -548,6 +584,8 @@
   }
 
   global.AazhianVault = {
+    checkWebsiteSession: checkWebsiteSession,
+    verifyWebsitePin: verifyWebsitePin,
     checkLaunchState: checkLaunchState,
     verifyPinAndBind: verifyPinAndBind,
     enrollBoundFaceId: enrollBoundFaceId,
