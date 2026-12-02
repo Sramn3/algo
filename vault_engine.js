@@ -17,6 +17,7 @@
   // In-memory only (cleared on reload; never persisted to localStorage)
   const statusMemoryCache = {};
   const faceIdSessionFails = {};
+  const faceIdRelinkArmed = {};
 
   // Scrub legacy keys from earlier versions so v3 enrolls cleanly once and switches off
   [
@@ -179,16 +180,24 @@
   }
 
   async function callAppsScript(endpointUrl, payload) {
-    const res = await fetch(endpointUrl, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) {
-      throw new Error('HTTP ' + res.status);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+    try {
+      const fetchOpts = {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      };
+      if (controller) fetchOpts.signal = controller.signal;
+      const res = await fetch(endpointUrl, fetchOpts);
+      if (!res.ok) {
+        throw new Error('HTTP ' + res.status);
+      }
+      return res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return res.json();
   }
 
   async function fetchSheetRowCsv(appKey, sheetUrl) {
@@ -312,7 +321,8 @@
     }
 
     if (saved.pinHash !== status.pinHash) {
-      clearAppTrust(key);
+      // Rule 3: Preserve Part A (FACEID_CRED_PREFIX = 1); invalidate only Part B (TOKEN_PREFIX).
+      localStorage.removeItem(TOKEN_PREFIX + key);
       return {
         mode: 'PIN_REQUIRED',
         trusted: false,
@@ -354,11 +364,11 @@
     return evaluateStatus(key, status);
   }
 
-  // Triggered synchronously inside user gesture when Passkey is NOT enrolled yet
-  async function createPasskeyImmediately(appKey) {
+  // Triggered when Passkey is NOT enrolled yet or caller requests Create/Replace
+  async function createPasskeyImmediately(appKey, forceReplace) {
     const key = appKey.toUpperCase();
-    // Switch OFF check: if already enrolled once on this browser/PWA, never prompt again!
-    if (localStorage.getItem(FACEID_CRED_PREFIX + key)) {
+    // Switch OFF check unless caller explicitly wants Create/Replace
+    if (!forceReplace && localStorage.getItem(FACEID_CRED_PREFIX + key)) {
       return true;
     }
     if (!global.PublicKeyCredential || !navigator.credentials) {
@@ -469,61 +479,60 @@
     return { ok: true, deviceId: deviceId };
   }
 
+  async function finalizeVerifiedPin(appKey, deviceId, pinHash, faceIdEnabled, options) {
+    const key = appKey.toUpperCase();
+    const standalone = isStandalonePwa();
+    const recoveryMode = (options && options.recoveryMode) || 'ICON_TRIGGER';
+
+    saveVerifiedToken(key, deviceId, pinHash);
+
+    const hasCred = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
+    const shouldPromptPasskey =
+      standalone &&
+      Boolean(faceIdEnabled) &&
+      (!hasCred || recoveryMode === 'ALWAYS_ON_PIN' || Boolean(faceIdRelinkArmed[key]));
+
+    faceIdSessionFails[key] = 0;
+    faceIdRelinkArmed[key] = false;
+    localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
+
+    if (shouldPromptPasskey && global.PublicKeyCredential && navigator.credentials) {
+      // Rules 1 & 4: Verify PIN first, then offer Passkey Create/Replace; Cancel still opens Door A
+      await createPasskeyImmediately(appKey, true);
+    }
+
+    return {
+      ok: true,
+      deviceId: deviceId,
+      faceIdEnabled: standalone && Boolean(faceIdEnabled),
+      needsFaceIdEnroll: false
+    };
+  }
+
   // Dedicated PWA Biometric Vault Auth (PIN-bound in-place Passkey strictly in Standalone PWA; PIN-only in browser)
-  async function verifyPinAndBind(appKey, enteredPin, endpointUrl) {
+  async function verifyPinAndBind(appKey, enteredPin, endpointUrl, options) {
     const key = appKey.toUpperCase();
     const deviceId = getOrCreateDeviceId();
     const cleanPin = String(enteredPin).trim();
-    const standalone = isStandalonePwa();
-    const wasMissing = standalone && localStorage.getItem(FACEID_MISSING_FLAG_PREFIX + key) === '1';
-    if (wasMissing) {
-      // Passkey was deleted or missing in Apple Settings -> turn enroll switch BACK ON!
-      localStorage.removeItem(FACEID_CRED_PREFIX + key);
-    }
-    const alreadyEnrolled = !standalone || Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
 
     if (isAppsScriptUrl(endpointUrl)) {
-      // Check in-memory launch hash first (<1ms) so WebAuthn prompt fires inside iOS user gesture!
-      const cached = statusMemoryCache[key];
-      let enrollPromise = null;
-      if (standalone && cached && !cached.lockdown && cached.pinHash && !alreadyEnrolled && cached.faceIdEnabled) {
-        const enteredHash = await computePinHash(key, cleanPin);
-        if (enteredHash === cached.pinHash && global.PublicKeyCredential && navigator.credentials) {
-          localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
-          enrollPromise = createPasskeyImmediately(appKey);
-        }
-      }
-
       let res;
       try {
-        const verifyPromise = callAppsScript(endpointUrl, {
+        res = await callAppsScript(endpointUrl, {
           action: 'verify',
           app: appKey,
           pin: cleanPin,
           deviceId: deviceId
         });
-        res = enrollPromise ? (await Promise.all([verifyPromise, enrollPromise]))[0] : await verifyPromise;
       } catch (err) {
         return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
       }
 
       if (!res || !res.ok) {
-        if (enrollPromise) {
-          localStorage.removeItem(FACEID_CRED_PREFIX + key);
-        }
         return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
       }
 
-      faceIdSessionFails[key] = 0;
-      saveVerifiedToken(key, deviceId, res.pinHash);
-
-      const enrolledNow = Boolean(localStorage.getItem(FACEID_CRED_PREFIX + key));
-      return {
-        ok: true,
-        deviceId: deviceId,
-        faceIdEnabled: standalone && Boolean(res.faceIdEnabled),
-        needsFaceIdEnroll: standalone && Boolean(res.faceIdEnabled && !enrolledNow && !enrollPromise)
-      };
+      return finalizeVerifiedPin(appKey, deviceId, res.pinHash, res.faceIdEnabled, options);
     }
 
     let row;
@@ -542,14 +551,13 @@
       return { ok: false, error: 'Incorrect PIN. Try again.' };
     }
 
-    saveVerifiedToken(key, deviceId, await computePinHash(key, row.pin));
-
-    return {
-      ok: true,
-      deviceId: deviceId,
-      faceIdEnabled: standalone && row.faceIdEnabled,
-      needsFaceIdEnroll: standalone && row.faceIdEnabled && !localStorage.getItem(FACEID_CRED_PREFIX + key)
-    };
+    return finalizeVerifiedPin(
+      appKey,
+      deviceId,
+      await computePinHash(key, row.pin),
+      row.faceIdEnabled,
+      options
+    );
   }
 
   function stateBlockError(state) {
@@ -568,7 +576,15 @@
     return null;
   }
 
-  async function runPasskeyAssertion(key, credId) {
+  function armFaceIdRelink(appKey) {
+    const key = appKey.toUpperCase();
+    faceIdRelinkArmed[key] = true;
+    localStorage.setItem(FACEID_MISSING_FLAG_PREFIX + key, '1');
+    return true;
+  }
+
+  async function runPasskeyAssertion(key, credId, options) {
+    const recoveryMode = (options && options.recoveryMode) || 'ICON_TRIGGER';
     try {
       const challenge = new Uint8Array(32);
       global.crypto.getRandomValues(challenge);
@@ -586,26 +602,26 @@
       });
       if (assertion) {
         faceIdSessionFails[key] = 0;
+        faceIdRelinkArmed[key] = false;
         localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
         return { ok: true };
       }
-      return { ok: false, cancelled: true, error: '' };
+      return { ok: false, error: 'Face ID not verified. Enter PIN.' };
     } catch (e) {
       faceIdSessionFails[key] = (faceIdSessionFails[key] || 0) + 1;
       const errName = (e && e.name) || '';
       const hardMissing = errName === 'InvalidStateError' || errName === 'NotFoundError';
-      if (hardMissing || faceIdSessionFails[key] >= 2) {
-        // Genuine missing Passkey or explicit retry failure -> re-enable Passkey switch on next PIN!
-        localStorage.setItem(FACEID_MISSING_FLAG_PREFIX + key, '1');
-        return { ok: false, error: 'Passkey missing. Enter PIN to re-link.' };
+      if (recoveryMode === 'ICON_TRIGGER' && (hardMissing || faceIdSessionFails[key] >= 2)) {
+        armFaceIdRelink(key);
+        return { ok: false, error: 'Passkey not found. Enter PIN to re-link.' };
       }
-      // 1st Cancel -> user chose to type PIN manually; keep Passkey intact & do NOT prompt Save Key!
-      return { ok: false, cancelled: true, error: '' };
+      // Rule 2: Show clear red alert on Door A while preserving Part A = 1
+      return { ok: false, error: 'Face ID not verified. Enter PIN.' };
     }
   }
 
-  // Way 1 (GSINAV): Single Google Sheet check — reuses fresh statusMemoryCache (<10s) to avoid duplicate round-trip
-  async function verifyBoundFaceId(appKey, endpointUrl) {
+  // Way 1: Single Google Sheet check — reuses fresh statusMemoryCache (<10s) to avoid duplicate round-trip
+  async function verifyBoundFaceId(appKey, endpointUrl, options) {
     if (!isStandalonePwa()) {
       return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
     }
@@ -624,10 +640,10 @@
       return { ok: false, error: 'Face ID not enrolled on this device yet. Enter PIN.' };
     }
 
-    return runPasskeyAssertion(key, credId);
+    return runPasskeyAssertion(key, credId, options);
   }
 
-  // Way 2 (GSRT): Synchronous local readiness check (0ms) + Instant Parallel Face ID & Google Sheet verification
+  // Way 2: Synchronous local readiness check (0ms) + Instant Parallel Face ID & Google Sheet verification
   function hasLocalFaceIdReady(appKey) {
     if (!isStandalonePwa()) return false;
     const key = appKey.toUpperCase();
@@ -637,7 +653,7 @@
     return Boolean(saved && saved.pinHash && credId && supportsWebAuthn);
   }
 
-  async function verifyFaceIdFastParallel(appKey, endpointUrl) {
+  async function verifyFaceIdFastParallel(appKey, endpointUrl, options) {
     if (!isStandalonePwa()) {
       return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
     }
@@ -652,7 +668,7 @@
 
     // Launch Face ID biometric prompt + Google Sheet status verification in parallel (0ms wait!)
     const sheetPromise = checkLaunchState(appKey, endpointUrl);
-    const bioPromise = runPasskeyAssertion(key, credId);
+    const bioPromise = runPasskeyAssertion(key, credId, options);
     const [state, bioRes] = await Promise.all([sheetPromise, bioPromise]);
 
     const blocked = stateBlockError(state);
@@ -669,6 +685,7 @@
     enrollBoundFaceId: enrollBoundFaceId,
     verifyBoundFaceId: verifyBoundFaceId,
     verifyFaceIdFastParallel: verifyFaceIdFastParallel,
+    armFaceIdRelink: armFaceIdRelink,
     clearAppTrust: clearAppTrust
   };
 })(window);
