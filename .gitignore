@@ -1,3 +1,4 @@
-# Keep local simulated GDrive sheet strictly out of public GitHub
+# Keep local simulated GDrive sheet and reference docs strictly out of public GitHub
 GDrive/
+Vault_Reference/
 .DS_Store

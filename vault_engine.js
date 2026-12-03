@@ -1,9 +1,9 @@
 /**
- * Aazhian Vault Engine — Google Apps Script & CSV Sheet Verifier + PIN-Bound Biometric Lock
+ * Aazhian Vault Engine — Google Apps Script & CSV Sheet Verifier + Parallel Door Biometric Lock
  * - Never stores plain-text PINs in browser localStorage.
- * - Uses in-memory session status cache so WebAuthn Passkey enrollment runs within iOS user gesture (<5ms).
- * - Enrolls Passkey ONCE when missing; once enrolled, switch is OFF for all subsequent PIN logins.
- * - Any PIN edit or lockdown=YES in Google Sheet immediately revokes stale device tokens & Face ID.
+ * - Box A (`faceid_v3_`) = 0/1 Passkey latch (preserved across PIN changes).
+ * - Box B (`token_v3_`) = One-way SHA-256 hash stamp of verified Sheet PIN.
+ * - Any PIN edit or lockdown=YES in Google Sheet immediately revokes stale device access.
  */
 (function (global) {
   'use strict';
@@ -11,13 +11,9 @@
   const DEVICE_ID_KEY = 'aazhian_vault_device_id';
   const TOKEN_PREFIX = 'aazhian_vault_token_v3_';
   const FACEID_CRED_PREFIX = 'aazhian_vault_faceid_v3_';
-  const FACEID_MISSING_FLAG_PREFIX = 'aazhian_vault_faceid_missing_v3_';
   const HASH_SALT = 'AAZHIAN_VAULT_V1';
 
-  // In-memory only (cleared on reload; never persisted to localStorage)
-  const statusMemoryCache = {};
-
-  // Scrub legacy keys from earlier versions so v3 enrolls cleanly once and switches off
+  // Scrub legacy keys and stale flags from earlier versions on startup
   [
     'aazhian_faceid_id',
     'aazhian_faceid_bound_pin',
@@ -34,7 +30,10 @@
     'aazhian_vault_token_v2_GSINAV',
     'aazhian_vault_faceid_v2_MAIN',
     'aazhian_vault_faceid_v2_GSRT',
-    'aazhian_vault_faceid_v2_GSINAV'
+    'aazhian_vault_faceid_v2_GSINAV',
+    'aazhian_vault_faceid_missing_v3_MAIN',
+    'aazhian_vault_faceid_missing_v3_GSRT',
+    'aazhian_vault_faceid_missing_v3_GSINAV'
   ].forEach((k) => {
     try { localStorage.removeItem(k); } catch (_) {}
   });
@@ -254,7 +253,6 @@
     const key = appKey.toUpperCase();
     localStorage.removeItem(TOKEN_PREFIX + key);
     localStorage.removeItem(FACEID_CRED_PREFIX + key);
-    localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
   }
 
   function readAppToken(appKey) {
@@ -268,29 +266,23 @@
 
   async function fetchRemoteStatus(appKey, endpointUrl) {
     const key = appKey.toUpperCase();
-    let status;
     if (isAppsScriptUrl(endpointUrl)) {
       const data = await callAppsScript(endpointUrl, { action: 'status', app: appKey });
       if (!data || !data.ok) {
         throw new Error((data && data.error) || 'Sheet status failed');
       }
-      status = {
+      return {
         pinHash: data.pinHash,
         faceIdEnabled: Boolean(data.faceIdEnabled),
-        lockdown: Boolean(data.lockdown),
-        fetchedAt: Date.now()
-      };
-    } else {
-      const row = await fetchSheetRowCsv(key, endpointUrl);
-      status = {
-        pinHash: await computePinHash(key, row.pin),
-        faceIdEnabled: row.faceIdEnabled,
-        lockdown: row.lockdown,
-        fetchedAt: Date.now()
+        lockdown: Boolean(data.lockdown)
       };
     }
-    statusMemoryCache[key] = status;
-    return status;
+    const row = await fetchSheetRowCsv(key, endpointUrl);
+    return {
+      pinHash: await computePinHash(key, row.pin),
+      faceIdEnabled: row.faceIdEnabled,
+      lockdown: row.lockdown
+    };
   }
 
   function evaluateStatus(key, status) {
@@ -402,22 +394,11 @@
       });
       if (cred && cred.rawId) {
         const b64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
-        // Accepted -> mark switch OFF permanently for this PIN version!
         localStorage.setItem(FACEID_CRED_PREFIX + key, b64);
-        localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
         return true;
       }
     } catch (_) {}
     return false;
-  }
-
-  async function enrollBoundFaceId(appKey, endpointUrl) {
-    if (!isStandalonePwa()) return false;
-    const key = appKey.toUpperCase();
-    if (localStorage.getItem(FACEID_CRED_PREFIX + key)) return true;
-    const saved = readAppToken(key);
-    if (!saved || !saved.pinHash) return false;
-    return createPasskeyImmediately(appKey);
   }
 
   function saveVerifiedToken(key, deviceId, pinHash) {
@@ -431,120 +412,89 @@
     );
   }
 
+  /** Shared remote PIN verification against Google Apps Script or CSV Sheet. */
+  async function verifyPinRemote(appKey, enteredPin, endpointUrl) {
+    const key = appKey.toUpperCase();
+    const deviceId = getOrCreateDeviceId();
+    const cleanPin = String(enteredPin).trim();
+
+    if (isAppsScriptUrl(endpointUrl)) {
+      let res;
+      try {
+        res = await callAppsScript(endpointUrl, {
+          action: 'verify',
+          app: appKey,
+          pin: cleanPin,
+          deviceId: deviceId
+        });
+      } catch (err) {
+        return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
+      }
+      if (!res || !res.ok) {
+        return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
+      }
+      return {
+        ok: true,
+        key: key,
+        deviceId: deviceId,
+        pinHash: res.pinHash,
+        faceIdEnabled: Boolean(res.faceIdEnabled)
+      };
+    }
+
+    let row;
+    try {
+      row = await fetchSheetRowCsv(key, endpointUrl);
+    } catch (err) {
+      return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
+    }
+    if (row.lockdown) {
+      clearAppTrust(key);
+      return { ok: false, error: 'Vault locked down by Owner.' };
+    }
+    if (cleanPin !== row.pin) {
+      return { ok: false, error: 'Incorrect PIN. Try again.' };
+    }
+    return {
+      ok: true,
+      key: key,
+      deviceId: deviceId,
+      pinHash: await computePinHash(key, row.pin),
+      faceIdEnabled: Boolean(row.faceIdEnabled)
+    };
+  }
+
   // Dedicated Website Auth (no Passkey / WebAuthn — classic Password AutoFill + Google Sheet PIN check)
   async function checkWebsiteSession(appKey, endpointUrl) {
     return checkLaunchState(appKey, endpointUrl);
   }
 
   async function verifyWebsitePin(appKey, enteredPin, endpointUrl) {
-    const key = appKey.toUpperCase();
-    const deviceId = getOrCreateDeviceId();
-    const cleanPin = String(enteredPin).trim();
-
-    if (isAppsScriptUrl(endpointUrl)) {
-      let res;
-      try {
-        res = await callAppsScript(endpointUrl, {
-          action: 'verify',
-          app: appKey,
-          pin: cleanPin,
-          deviceId: deviceId
-        });
-      } catch (err) {
-        return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
-      }
-      if (!res || !res.ok) {
-        return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
-      }
-      saveVerifiedToken(key, deviceId, res.pinHash);
-      return { ok: true, deviceId: deviceId };
-    }
-
-    let row;
-    try {
-      row = await fetchSheetRowCsv(key, endpointUrl);
-    } catch (err) {
-      return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
-    }
-    if (row.lockdown) {
-      clearAppTrust(key);
-      return { ok: false, error: 'Vault locked down by Owner.' };
-    }
-    if (cleanPin !== row.pin) {
-      return { ok: false, error: 'Incorrect PIN. Try again.' };
-    }
-    saveVerifiedToken(key, deviceId, await computePinHash(key, row.pin));
-    return { ok: true, deviceId: deviceId };
+    const verified = await verifyPinRemote(appKey, enteredPin, endpointUrl);
+    if (!verified.ok) return verified;
+    saveVerifiedToken(verified.key, verified.deviceId, verified.pinHash);
+    return { ok: true, deviceId: verified.deviceId };
   }
 
-  async function finalizeVerifiedPin(appKey, deviceId, pinHash, faceIdEnabled) {
-    const key = appKey.toUpperCase();
+  // Dedicated PWA Biometric Vault Auth (PIN-bound in-place Passkey strictly in Standalone PWA; PIN-only in browser)
+  async function verifyPinAndBind(appKey, enteredPin, endpointUrl) {
+    const verified = await verifyPinRemote(appKey, enteredPin, endpointUrl);
+    if (!verified.ok) return verified;
+
     const standalone = isStandalonePwa();
+    saveVerifiedToken(verified.key, verified.deviceId, verified.pinHash);
 
-    saveVerifiedToken(key, deviceId, pinHash);
-    localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
-
-    if (standalone && Boolean(faceIdEnabled) && global.PublicKeyCredential && navigator.credentials) {
+    if (standalone && verified.faceIdEnabled && global.PublicKeyCredential && navigator.credentials) {
       // Rules 1 & 4 (Unified): Verify PIN first, then offer Passkey Create/Replace; Cancel still opens Door A
       await createPasskeyImmediately(appKey, true);
     }
 
     return {
       ok: true,
-      deviceId: deviceId,
-      faceIdEnabled: standalone && Boolean(faceIdEnabled),
+      deviceId: verified.deviceId,
+      faceIdEnabled: standalone && verified.faceIdEnabled,
       needsFaceIdEnroll: false
     };
-  }
-
-  // Dedicated PWA Biometric Vault Auth (PIN-bound in-place Passkey strictly in Standalone PWA; PIN-only in browser)
-  async function verifyPinAndBind(appKey, enteredPin, endpointUrl) {
-    const key = appKey.toUpperCase();
-    const deviceId = getOrCreateDeviceId();
-    const cleanPin = String(enteredPin).trim();
-
-    if (isAppsScriptUrl(endpointUrl)) {
-      let res;
-      try {
-        res = await callAppsScript(endpointUrl, {
-          action: 'verify',
-          app: appKey,
-          pin: cleanPin,
-          deviceId: deviceId
-        });
-      } catch (err) {
-        return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
-      }
-
-      if (!res || !res.ok) {
-        return { ok: false, error: (res && res.error) || 'Incorrect PIN. Try again.' };
-      }
-
-      return finalizeVerifiedPin(appKey, deviceId, res.pinHash, res.faceIdEnabled);
-    }
-
-    let row;
-    try {
-      row = await fetchSheetRowCsv(key, endpointUrl);
-    } catch (err) {
-      return { ok: false, error: 'Cannot reach Vault Sheet (' + err.message + ')' };
-    }
-
-    if (row.lockdown) {
-      clearAppTrust(key);
-      return { ok: false, error: 'Vault locked down by Owner.' };
-    }
-
-    if (cleanPin !== row.pin) {
-      return { ok: false, error: 'Incorrect PIN. Try again.' };
-    }
-
-    return finalizeVerifiedPin(
-      appKey,
-      deviceId,
-      await computePinHash(key, row.pin),
-      row.faceIdEnabled
-    );
   }
 
   function stateBlockError(state) {
@@ -563,7 +513,7 @@
     return null;
   }
 
-  async function runPasskeyAssertion(key, credId) {
+  async function runPasskeyAssertion(credId) {
     try {
       const challenge = new Uint8Array(32);
       global.crypto.getRandomValues(challenge);
@@ -580,7 +530,6 @@
         }
       });
       if (assertion) {
-        localStorage.removeItem(FACEID_MISSING_FLAG_PREFIX + key);
         return { ok: true };
       }
       return { ok: false, error: 'Face ID not verified. Enter PIN.' };
@@ -590,30 +539,7 @@
     }
   }
 
-  // Way 1: Single Google Sheet check — reuses fresh statusMemoryCache (<10s) to avoid duplicate round-trip
-  async function verifyBoundFaceId(appKey, endpointUrl) {
-    if (!isStandalonePwa()) {
-      return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
-    }
-    const key = appKey.toUpperCase();
-    const cached = statusMemoryCache[key];
-    const state =
-      cached && Date.now() - cached.fetchedAt < 10000
-        ? evaluateStatus(key, cached)
-        : await checkLaunchState(appKey, endpointUrl);
-
-    const blocked = stateBlockError(state);
-    if (blocked) return blocked;
-
-    const credId = localStorage.getItem(FACEID_CRED_PREFIX + key);
-    if (!credId || !global.PublicKeyCredential || !navigator.credentials) {
-      return { ok: false, error: 'Face ID not enrolled on this device yet. Enter PIN.' };
-    }
-
-    return runPasskeyAssertion(key, credId);
-  }
-
-  // Way 2: Synchronous local readiness check (0ms) + Instant Parallel Face ID & Google Sheet verification
+  // Synchronous local readiness check (0ms)
   function hasLocalFaceIdReady(appKey) {
     if (!isStandalonePwa()) return false;
     const key = appKey.toUpperCase();
@@ -623,6 +549,7 @@
     return Boolean(saved && saved.pinHash && credId && supportsWebAuthn);
   }
 
+  // Instant Parallel Face ID & Google Sheet verification
   async function verifyFaceIdFastParallel(appKey, endpointUrl) {
     if (!isStandalonePwa()) {
       return { ok: false, error: 'Face ID works in Installed PWA only. Enter PIN.' };
@@ -631,14 +558,12 @@
     const credId = localStorage.getItem(FACEID_CRED_PREFIX + key);
     const saved = readAppToken(key);
     if (!saved || !saved.pinHash || !credId || !global.PublicKeyCredential || !navigator.credentials) {
-      const state = await checkLaunchState(appKey, endpointUrl);
-      const blocked = stateBlockError(state);
-      return blocked || { ok: false, error: 'Face ID not enrolled on this device yet. Enter PIN.' };
+      return { ok: false, error: 'Enter Sheet PIN first to set up Face ID.' };
     }
 
     // Launch Face ID biometric prompt + Google Sheet status verification in parallel (0ms wait!)
     const sheetPromise = checkLaunchState(appKey, endpointUrl);
-    const bioPromise = runPasskeyAssertion(key, credId);
+    const bioPromise = runPasskeyAssertion(credId);
     const [state, bioRes] = await Promise.all([sheetPromise, bioPromise]);
 
     const blocked = stateBlockError(state);
@@ -649,11 +574,8 @@
   global.AazhianVault = {
     checkWebsiteSession: checkWebsiteSession,
     verifyWebsitePin: verifyWebsitePin,
-    checkLaunchState: checkLaunchState,
     hasLocalFaceIdReady: hasLocalFaceIdReady,
     verifyPinAndBind: verifyPinAndBind,
-    enrollBoundFaceId: enrollBoundFaceId,
-    verifyBoundFaceId: verifyBoundFaceId,
     verifyFaceIdFastParallel: verifyFaceIdFastParallel,
     clearAppTrust: clearAppTrust
   };

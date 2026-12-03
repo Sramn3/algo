@@ -33,24 +33,13 @@
   </style>
 </head>
 <body>
-  <script src="../vault_engine.js?v=54"></script>
+  <script src="../vault_engine.js?v=55"></script>
   <script>
     const VAULT_APP_ID = 'GSRT';
     const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
 
     window.isLocalFaceIdReady = function() {
       return Boolean(window.AazhianVault && window.AazhianVault.hasLocalFaceIdReady(VAULT_APP_ID));
-    };
-
-    window.checkVaultLaunchState = async function(onResult) {
-      if (!window.AazhianVault) {
-        if (onResult) onResult('SHEET_ERROR', false, 'NO_ENGINE', 'Vault engine missing');
-        return;
-      }
-      const state = await window.AazhianVault.checkLaunchState(VAULT_APP_ID, VAULT_SHEET_URL);
-      if (onResult) {
-        onResult(state.mode, Boolean(state.faceIdReady), state.reason || '', state.message || '');
-      }
     };
 
     window.verifyVaultPin = async function(pin, onSuccess, onError) {
@@ -66,7 +55,7 @@
       }
     };
 
-    // Way 2 (GSRT): Instant parallel Face ID + Google Sheet check; always Create/Replace Passkey on manual PIN
+    // Parallel Face ID + Google Sheet verification; always Create/Replace Passkey on manual PIN
     window.triggerFaceId = async function() {
       if (!window.AazhianVault) {
         if (window.onFaceIdError) window.onFaceIdError('Vault engine missing');
@@ -79,12 +68,6 @@
         if (window.onFaceIdError) {
           window.onFaceIdError(res.error || 'Face ID not verified. Enter PIN.');
         }
-      }
-    };
-
-    window.enrollFaceIdIfSupported = async function() {
-      if (window.AazhianVault) {
-        await window.AazhianVault.enrollBoundFaceId(VAULT_APP_ID, VAULT_SHEET_URL);
       }
     };
 
