@@ -33162,8 +33162,7 @@
     "high": 242175.0,
     "low": 239050.0,
     "close": 239317.0,
-    "volume": 9002.0,
-    "source": "dhan_official_exchange"
+    "volume": 9002.0
   },
   {
     "timestamp": 1790015400,
@@ -33172,8 +33171,7 @@
     "high": 240529.0,
     "low": 235691.0,
     "close": 239888.0,
-    "volume": 10532.0,
-    "source": "dhan_official_exchange"
+    "volume": 10532.0
   },
   {
     "timestamp": 1790101800,
@@ -33182,8 +33180,7 @@
     "high": 241377.0,
     "low": 235500.0,
     "close": 235895.0,
-    "volume": 10453.0,
-    "source": "dhan_official_exchange"
+    "volume": 10453.0
   },
   {
     "timestamp": 1790188200,
@@ -33192,8 +33189,7 @@
     "high": 235590.0,
     "low": 231293.0,
     "close": 233482.0,
-    "volume": 13509.0,
-    "source": "dhan_official_exchange"
+    "volume": 13509.0
   },
   {
     "timestamp": 1790274600,
@@ -33202,8 +33198,7 @@
     "high": 237200.0,
     "low": 232400.0,
     "close": 234696.0,
-    "volume": 10333.0,
-    "source": "dhan_official_exchange"
+    "volume": 10333.0
   },
   {
     "timestamp": 1790533800,
@@ -33212,8 +33207,7 @@
     "high": 232300.0,
     "low": 225800.0,
     "close": 227442.0,
-    "volume": 11726.0,
-    "source": "dhan_official_exchange"
+    "volume": 11726.0
   },
   {
     "timestamp": 1790620200,
@@ -33222,8 +33216,7 @@
     "high": 227730.0,
     "low": 224500.0,
     "close": 225450.0,
-    "volume": 8253.0,
-    "source": "dhan_official_exchange"
+    "volume": 8253.0
   },
   {
     "timestamp": 1790706600,
@@ -33232,8 +33225,7 @@
     "high": 227688.0,
     "low": 223500.0,
     "close": 223706.0,
-    "volume": 8667.0,
-    "source": "dhan_official_exchange"
+    "volume": 8667.0
   },
   {
     "timestamp": 1790793000,
@@ -33242,8 +33234,7 @@
     "high": 226896.0,
     "low": 224014.0,
     "close": 225877.0,
-    "volume": 8644.0,
-    "source": "dhan_official_exchange"
+    "volume": 8644.0
   },
   {
     "timestamp": 1791138600,
@@ -33576,11 +33567,103 @@
     "source": "dhan_official_exchange"
   },
   {
+    "timestamp": 1794940200,
     "date": "2026-11-18",
-    "open": 164988.0,
-    "high": 165208.0,
+    "open": 167301.0,
+    "high": 167301.0,
     "low": 160182.0,
-    "close": 160737.0,
-    "volume": 16509.0
+    "close": 160734.0,
+    "volume": 17606.0,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795026600,
+    "date": "2026-11-19",
+    "open": 160325.0,
+    "high": 162175.0,
+    "low": 156616.0,
+    "close": 157482.0,
+    "volume": 14612.000000000002,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795113000,
+    "date": "2026-11-20",
+    "open": 151183.0,
+    "high": 153100.0,
+    "low": 146868.0,
+    "close": 147813.0,
+    "volume": 25462.0,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795372200,
+    "date": "2026-11-23",
+    "open": 149053.0,
+    "high": 156500.0,
+    "low": 149053.0,
+    "close": 154217.0,
+    "volume": 26674.000000000004,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795458600,
+    "date": "2026-11-24",
+    "open": 149233.0,
+    "high": 151200.0,
+    "low": 144500.0,
+    "close": 145438.0,
+    "volume": 9461.0,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795545000,
+    "date": "2026-11-25",
+    "open": 145003.0,
+    "high": 145386.0,
+    "low": 136712.0,
+    "close": 142517.0,
+    "volume": 28810.0,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795631400,
+    "date": "2026-11-26",
+    "open": 145800.0,
+    "high": 148801.0,
+    "low": 145265.0,
+    "close": 145843.0,
+    "volume": 14833.0,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795717800,
+    "date": "2026-11-27",
+    "open": 151676.0,
+    "high": 154804.0,
+    "low": 150150.0,
+    "close": 152322.0,
+    "volume": 21677.0,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1795977000,
+    "date": "2026-11-30",
+    "open": 153999.0,
+    "high": 155178.0,
+    "low": 147960.0,
+    "close": 150230.0,
+    "volume": 7768.0,
+    "source": "dhan_official_exchange"
+  },
+  {
+    "timestamp": 1796063400,
+    "date": "2026-12-01",
+    "open": 149274.0,
+    "high": 153443.0,
+    "low": 148520.0,
+    "close": 149495.0,
+    "volume": 5828.0,
+    "source": "dhan_official_exchange"
   }
 ]
