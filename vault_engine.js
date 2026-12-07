@@ -401,15 +401,36 @@
     return false;
   }
 
-  function saveVerifiedToken(key, deviceId, pinHash) {
+  function saveVerifiedToken(key, deviceId, pinHash, sessionToken) {
     localStorage.setItem(
       TOKEN_PREFIX + key,
       JSON.stringify({
         deviceId: deviceId,
         pinHash: pinHash,
+        sessionToken: sessionToken || '',
         boundAt: new Date().toISOString()
       })
     );
+  }
+
+  function getVaultSessionToken(appKey) {
+    const saved = readAppToken(appKey);
+    return (saved && saved.sessionToken) || '';
+  }
+
+  async function fetchVaultData(appKey, endpointUrl, params) {
+    const token = getVaultSessionToken(appKey);
+    if (!token) throw new Error('No active Vault session token');
+    const qs = new URLSearchParams({ action: 'data', token: token });
+    Object.keys(params || {}).forEach((k) => {
+      if (params[k] !== undefined && params[k] !== null && params[k] !== '') {
+        qs.set(k, String(params[k]));
+      }
+    });
+    const res = await fetch(endpointUrl + '?' + qs.toString(), { method: 'GET', redirect: 'follow' });
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error((data && data.error) || 'Vault data fetch failed');
+    return data;
   }
 
   /** Shared remote PIN verification against Google Apps Script or CSV Sheet. */
@@ -438,6 +459,7 @@
         key: key,
         deviceId: deviceId,
         pinHash: res.pinHash,
+        sessionToken: res.sessionToken || '',
         faceIdEnabled: Boolean(res.faceIdEnabled)
       };
     }
@@ -472,7 +494,7 @@
   async function verifyWebsitePin(appKey, enteredPin, endpointUrl) {
     const verified = await verifyPinRemote(appKey, enteredPin, endpointUrl);
     if (!verified.ok) return verified;
-    saveVerifiedToken(verified.key, verified.deviceId, verified.pinHash);
+    saveVerifiedToken(verified.key, verified.deviceId, verified.pinHash, verified.sessionToken);
     return { ok: true, deviceId: verified.deviceId };
   }
 
@@ -482,7 +504,7 @@
     if (!verified.ok) return verified;
 
     const standalone = isStandalonePwa();
-    saveVerifiedToken(verified.key, verified.deviceId, verified.pinHash);
+    saveVerifiedToken(verified.key, verified.deviceId, verified.pinHash, verified.sessionToken);
 
     if (standalone && verified.faceIdEnabled && global.PublicKeyCredential && navigator.credentials) {
       // Rules 1 & 4 (Unified): Verify PIN first, then offer Passkey Create/Replace; Cancel still opens Door A
@@ -577,6 +599,8 @@
     hasLocalFaceIdReady: hasLocalFaceIdReady,
     verifyPinAndBind: verifyPinAndBind,
     verifyFaceIdFastParallel: verifyFaceIdFastParallel,
-    clearAppTrust: clearAppTrust
+    clearAppTrust: clearAppTrust,
+    getVaultSessionToken: getVaultSessionToken,
+    fetchVaultData: fetchVaultData
   };
 })(window);

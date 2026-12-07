@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <base href="/gsrt/">
+  <base href="/algo/gsrt/">
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -33,7 +33,7 @@
   </style>
 </head>
 <body>
-  <script src="../vault_engine.js?v=55"></script>
+  <script src="../vault_engine.js?v=56"></script>
   <script>
     const VAULT_APP_ID = 'GSRT';
     const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
@@ -72,6 +72,24 @@
     };
 
     window.lockVault = function() {};
+
+    window.fetchVaultMarketData = async function(symbol, tf, from, limit, onSuccess, onError) {
+      try {
+        if (!window.AazhianVault || !window.AazhianVault.fetchVaultData) {
+          if (onError) onError('Vault engine missing');
+          return;
+        }
+        const data = await window.AazhianVault.fetchVaultData(VAULT_APP_ID, VAULT_SHEET_URL, {
+          symbol: symbol,
+          tf: tf || '1d',
+          from: from || '',
+          limit: limit || ''
+        });
+        if (onSuccess) onSuccess(JSON.stringify(data.candles || []));
+      } catch (err) {
+        if (onError) onError((err && err.message) || String(err));
+      }
+    };
   </script>
 
   <script src="flutter_bootstrap.js" async></script>
