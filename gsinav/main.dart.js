@@ -27806,7 +27806,7 @@ if(B.c.n(s,"CHOICE"))return"Choice "+r
 if(B.c.n(s,"LIC"))return"LIC "+r
 if(B.c.n(s,"IVZ"))return"Invesco "+r
 if(B.c.n(s,"UNION"))return"Union "+r
-if(B.c.n(s,"QGOLD"))return"Quantum "+r
+if(B.c.n(s,"QGOLD")||B.c.n(s,"001"))return"Quant "+r
 if(B.c.n(s,"HSBC"))return"HSBC "+r
 if(B.c.n(s,"BBNPP"))return"Baroda BNP "+r
 if(B.c.n(s,"TWC"))return"Trust "+r
