@@ -90389,7 +90389,7 @@ o=p?B.ci:B.i
 n=A.bU(28)
 m=A.dC(p?B.i.bh(0.14):B.l.bh(0.1),1.2)
 l=A.b([new A.bs(1,B.O,B.l.bh(p?0.45:0.12),B.m3,18)],t.V)
-return A.ag1(i,j,q,A.r0(!0,A.bT(B.Y,A.bT(j,A.cb(A.b([A.e0(k.x8(B.JL,0,p,k.e===0,"Live"),1),A.e0(k.x8(B.JG,1,p,k.e===1,"Portfolio"),1),A.e0(k.x8(B.JR,2,p,k.e===2,"AO Ledger"),1),A.e0(k.x8(B.JN,3,p,k.e===3,"NSE iNAV"),1)],s),B.y,B.u,B.o,0),B.m,j,j,new A.br(o,j,m,n,l,j,B.I),j,52,j,B.hV,j,j,375),B.m,j,j,j,j,56,B.p4,j,j,j,j),B.aw,!0),!0)},
+return A.ag1(i,j,q,A.r0(!0,A.bT(B.Y,A.bT(j,A.cb(A.b([A.e0(k.x8(B.JL,0,p,k.e===0,"Live"),1),A.e0(k.x8(B.JG,1,p,k.e===1,"Portfolio"),1),A.e0(k.x8(B.JR,2,p,k.e===2,"AO Ledger"),1),A.e0(k.x8(B.JN,3,p,k.e===3,"Spread"),1)],s),B.y,B.u,B.o,0),B.m,j,j,new A.br(o,j,m,n,l,j,B.I),j,52,j,B.hV,j,j,375),B.m,j,j,j,j,56,B.p4,j,j,j,j),B.aw,!0),!0)},
 x8(a,b,c,d,e){var s,r,q,p,o,n,m=null
 if(d)s=c?B.A.bh(0.22):B.A.bh(0.18)
 else s=B.r
