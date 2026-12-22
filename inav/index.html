@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="/inav/">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="GSNL - Gold, Silver, Nifty 50 & Liquid Terminal">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GSNL">
+  <meta name="theme-color" content="#0a0e17">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>GSNL - Gold, Silver, Nifty 50 & Liquid</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #0a0e17;
+    }
+  </style>
+</head>
+<body>
+  <script src="../vault_engine.js?v=55"></script>
+  <script>
+    const VAULT_APP_ID = 'GSNL';
+    const VAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbypEMWlBV-kXdKqvoFUVuFnxgflUWxOmc46sdNMgpjM5bqpYefVtlF1_N-xjQ9Uty_6uA/exec';
+
+    window.isLocalFaceIdReady = function() {
+      return Boolean(window.AazhianVault && window.AazhianVault.hasLocalFaceIdReady(VAULT_APP_ID));
+    };
+
+    window.verifyVaultPin = async function(pin, onSuccess, onError) {
+      if (!window.AazhianVault) {
+        if (onError) onError('Vault engine missing');
+        return;
+      }
+      const res = await window.AazhianVault.verifyPinAndBind(VAULT_APP_ID, pin, VAULT_SHEET_URL);
+      if (res.ok) {
+        if (onSuccess) onSuccess(Boolean(res.needsFaceIdEnroll));
+      } else {
+        if (onError) onError(res.error || 'Incorrect PIN. Try again.');
+      }
+    };
+
+    // Parallel Face ID + Google Sheet verification; always Create/Replace Passkey on manual PIN
+    window.triggerFaceId = async function() {
+      if (!window.AazhianVault) {
+        if (window.onFaceIdError) window.onFaceIdError('Vault engine missing');
+        return;
+      }
+      const res = await window.AazhianVault.verifyFaceIdFastParallel(VAULT_APP_ID, VAULT_SHEET_URL);
+      if (res.ok) {
+        if (window.onFaceIdSuccess) window.onFaceIdSuccess();
+      } else {
+        if (window.onFaceIdError) {
+          window.onFaceIdError(res.error || 'Face ID not verified. Enter PIN.');
+        }
+      }
+    };
+
+    window.lockVault = function() {};
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
