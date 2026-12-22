@@ -92378,22 +92378,23 @@ s=A.b([s,B.ep,r,B.eq,A.vP(A.cz(n,B.w,B.x,B.y,0),i,B.am),B.eq,B.R2,B.dX],o)
 B.b.S(s,new A.a0(q,new A.asv(j),A.Y(q).i("a0<1,e>")))
 return new A.Ck(A.a9L(s,B.Ip,i,i,!1),j.gafd(),i)},
 a7j(a){var s,r,q,p,o,n,m,l,k,j,i=this,h=null,g=i.w,f=g.length,e=f===1,d=f===2
-if(e){s=g[0].gkN()
-g=s>=0?"+":""
-r=g+B.d.N(s,2)+"%"}else if(d)r=B.d.N(Math.abs(g[0].gkN()-g[1].gkN()),2)+"%"
-else if(i.f!=="All"&&a.length>=2){q=B.b.gV(a).gkN()
+f=i.f==="All"
+s=f?"Buy":"--%"
+if(e){r=g[0].gkN()
+g=r>=0?"+":""
+s=g+B.d.N(r,2)+"%"}else if(d)s=B.d.N(Math.abs(g[0].gkN()-g[1].gkN()),2)+"%"
+else if(!f&&a.length>=2){q=B.b.gV(a).gkN()
 for(g=a.length,p=q,o=0;o<g;++o){n=a[o]
 f=n.d
 m=f>0
 if((m?(n.c-f)/f*100:n.e)<q)q=m?(n.c-f)/f*100:n.e
-if((m?(n.c-f)/f*100:n.e)>p)p=m?(n.c-f)/f*100:n.e}r=B.d.N(Math.abs(p-q),2)+"%"}else r="--%"
-l=e||d
+if((m?(n.c-f)/f*100:n.e)>p)p=m?(n.c-f)/f*100:n.e}s=B.d.N(Math.abs(p-q),2)+"%"}l=e||d
 g=l?new A.arW(i):h
 f=l?new A.arX(i):h
 m=l?B.a7.cg(0.18):B.bq
 k=A.cX(10)
 j=A.fj(l?B.a7:B.GC,1)
-return A.h6(h,A.dg(h,A.aD(r,h,h,h,A.cq(h,h,l?B.a7:B.T,h,h,h,h,h,h,h,h,12.5,h,h,B.a0,h,h,!0,h,h,h,h,h,h,h,h),h,h),B.u,h,h,new A.c8(m,h,j,k,h,h,B.a4),h,h,h,B.oS,h,h,h),B.a8,!1,h,h,h,h,h,h,h,f,h,h,h,h,h,h,g,h,h,h,h,h,h)},
+return A.h6(h,A.dg(h,A.aD(s,h,h,h,A.cq(h,h,l?B.a7:B.T,h,h,h,h,h,h,h,h,12.5,h,h,B.a0,h,h,!0,h,h,h,h,h,h,h,h),h,h),B.u,h,h,new A.c8(m,h,j,k,h,h,B.a4),h,h,h,B.oS,h,h,h),B.a8,!1,h,h,h,h,h,h,h,f,h,h,h,h,h,h,g,h,h,h,h,h,h)},
 u5(a,b,c){var s,r,q,p=null,o=b==null,n=o?p:b.b
 if(n==null)n=0
 s=n>=0
