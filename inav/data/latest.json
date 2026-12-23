@@ -1,133 +1,123 @@
 {
-  "recorded_at_ist": "2026-12-23 13:21:19",
-  "total_rows": 10,
+  "recorded_at_ist": "2026-12-23 20:22:08",
+  "total_rows": 9,
   "counts": {
     "Mirae": 41,
     "Zerodha": 10,
     "AngelOne": 6,
-    "Index": 1
+    "Index": 0
   },
-  "errors": {},
+  "errors": {
+    "Index": "HTTP Error 429: Too Many Requests"
+  },
   "rows": [
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "Mirae",
       "symbol": "NIFTYETF",
       "name": "MIRAE ASSET NIFTY 50 ETF",
       "category": "Nifty 50",
-      "inav": 277.348345,
+      "inav": 278.155644,
       "prev_nav": 277.4927,
       "prev_nav_date": "",
-      "chg_pct": -0.052,
-      "source_ts": "2026-12-23T07:51:18.583Z"
+      "chg_pct": 0.2389,
+      "source_ts": "2026-12-23T10:29:59.994Z"
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "Mirae",
       "symbol": "SILVERAG",
       "name": "Mirae Asset Silver ETF",
       "category": "Silver",
-      "inav": 140.608,
+      "inav": 139.48,
       "prev_nav": 140.3363,
       "prev_nav_date": "",
-      "chg_pct": 0.1936,
-      "source_ts": "23-Dec-2026 13:26:53"
+      "chg_pct": -0.6102,
+      "source_ts": "23-Dec-2026 20:27:40"
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "Mirae",
       "symbol": "GOLDETF",
       "name": "MIRAE ASSET GOLD ETF",
       "category": "Gold",
-      "inav": 119.966,
+      "inav": 120.46,
       "prev_nav": 119.5729,
       "prev_nav_date": "",
-      "chg_pct": 0.3288,
-      "source_ts": "23-Dec-2026 13:26:53"
+      "chg_pct": 0.7419,
+      "source_ts": "23-Dec-2026 20:27:40"
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "Zerodha",
       "symbol": "NIFTYCASE",
       "name": "Zerodha CASE Nifty 50 ETF",
       "category": "Nifty 50",
-      "inav": 10.244551,
+      "inav": 10.273827,
       "prev_nav": 10.2493,
       "prev_nav_date": "2026-12-22",
-      "chg_pct": -0.0463,
-      "source_ts": "2026-12-23T07:51:19Z"
+      "chg_pct": 0.2393,
+      "source_ts": "2026-12-23T10:29:49Z"
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "Zerodha",
       "symbol": "SILVERCASE",
       "name": "Zerodha CASE Silver ETF",
       "category": "Silver",
-      "inav": 14.4701,
+      "inav": 14.4814,
       "prev_nav": 14.4821,
       "prev_nav_date": "2026-12-22",
-      "chg_pct": -0.0829,
-      "source_ts": "2026-12-23T07:39:49Z"
+      "chg_pct": -0.0048,
+      "source_ts": "2026-12-23T09:51:20Z"
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "Zerodha",
       "symbol": "GOLDCASE",
       "name": "Zerodha CASE Gold ETF",
       "category": "Gold",
-      "inav": 19.379,
+      "inav": 19.3737,
       "prev_nav": 19.3088,
       "prev_nav_date": "2026-12-22",
-      "chg_pct": 0.3636,
-      "source_ts": "2026-12-23T07:39:38Z"
+      "chg_pct": 0.3361,
+      "source_ts": "2026-12-23T09:51:04Z"
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "AngelOne",
       "symbol": "AONESILVER",
       "name": "Angel One Silver ETF",
       "category": "Silver",
-      "inav": 5.6006,
+      "inav": 5.5902,
       "prev_nav": 5.5442,
       "prev_nav_date": "",
-      "chg_pct": 1.0173,
+      "chg_pct": 0.8297,
       "source_ts": ""
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "AngelOne",
       "symbol": "AONENIFTY",
       "name": "Angel One Nifty 50 ETF",
       "category": "Nifty 50",
-      "inav": 10.5288,
+      "inav": 10.5312,
       "prev_nav": 10.5346,
       "prev_nav_date": "",
-      "chg_pct": -0.0551,
+      "chg_pct": -0.0323,
       "source_ts": ""
     },
     {
-      "recorded_at_ist": "2026-12-23 13:21:19",
+      "recorded_at_ist": "2026-12-23 20:22:08",
       "amc": "AngelOne",
       "symbol": "AONEGOLD",
       "name": "Angel One Gold ETF",
       "category": "Gold",
-      "inav": 11.5773,
+      "inav": 11.5624,
       "prev_nav": 11.4975,
       "prev_nav_date": "",
-      "chg_pct": 0.6941,
+      "chg_pct": 0.5645,
       "source_ts": ""
-    },
-    {
-      "recorded_at_ist": "2026-12-23 13:21:19",
-      "amc": "Index",
-      "symbol": "^NSEI",
-      "name": "NIFTY 50 Index",
-      "category": "Nifty 50",
-      "inav": 25454.2,
-      "prev_nav": 25562.5508,
-      "prev_nav_date": "2026-12-21",
-      "chg_pct": -0.4239,
-      "source_ts": "2026-12-23T13:21:19+05:30"
     }
   ]
 }
