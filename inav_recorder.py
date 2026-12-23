@@ -245,6 +245,9 @@ def main():
             errors[label] = str(e)
             print(f"[ERR] {label}: {e}")
 
+    # Keep only Gold, Silver, and Nifty 50 (9 AMC ETFs + ^NSEI)
+    all_rows = [r for r in all_rows if r.get("category") in ("Gold", "Silver", "Nifty 50")]
+
     if not all_rows:
         print("No rows fetched; skipping write.")
         return
