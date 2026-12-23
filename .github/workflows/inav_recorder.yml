@@ -1,0 +1,38 @@
+name: AMC Live iNAV Recorder
+
+on:
+  workflow_dispatch: # Manual trigger anytime
+  schedule:
+    # Mon-Fri every 10 minutes during Indian market hours (03:40 - 10:10 UTC = 09:10 - 15:40 IST)
+    - cron: '*/10 3-10 * * 1-5'
+
+permissions:
+  contents: write
+
+jobs:
+  record_inav:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch and Record All Public AMC Live iNAVs
+        run: |
+          python3 inav_recorder.py
+
+      - name: Commit and Push Recorded Data
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "iNAV Recorder Bot"
+          git add inav/data/
+          if git diff-index --quiet HEAD --; then
+            echo "No new iNAV data to commit."
+          else
+            git commit -m "iNAV auto-record: AMC live snapshot [skip ci]"
+            git push
+          fi
