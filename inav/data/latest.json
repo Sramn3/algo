@@ -1,20 +1,55 @@
 {
-  "recorded_at_ist": "2026-12-25 15:30:16",
-  "total_rows": 3,
+  "recorded_at_ist": "2026-12-25 22:42:42",
+  "total_rows": 6,
   "counts": {
-    "Mirae": 0,
+    "Mirae": 41,
     "Zerodha": 10,
     "AngelOne": 0,
     "Index": 0
   },
   "errors": {
-    "Mirae": "<urlopen error timed out>",
     "AngelOne": "HTTP Error 403: Forbidden",
     "Index": "HTTP Error 429: Too Many Requests"
   },
   "rows": [
     {
-      "recorded_at_ist": "2026-12-25 15:30:16",
+      "recorded_at_ist": "2026-12-25 22:42:42",
+      "amc": "Mirae",
+      "symbol": "NIFTYETF",
+      "name": "MIRAE ASSET NIFTY 50 ETF",
+      "category": "Nifty 50",
+      "inav": 275.479952,
+      "prev_nav": 275.4785,
+      "prev_nav_date": "",
+      "chg_pct": 0.0005,
+      "source_ts": "2026-12-24T10:29:59.982Z"
+    },
+    {
+      "recorded_at_ist": "2026-12-25 22:42:42",
+      "amc": "Mirae",
+      "symbol": "SILVERAG",
+      "name": "Mirae Asset Silver ETF",
+      "category": "Silver",
+      "inav": 144.463,
+      "prev_nav": 144.3212,
+      "prev_nav_date": "",
+      "chg_pct": 0.0983,
+      "source_ts": "25-Dec-2026 22:48:17"
+    },
+    {
+      "recorded_at_ist": "2026-12-25 22:42:42",
+      "amc": "Mirae",
+      "symbol": "GOLDETF",
+      "name": "MIRAE ASSET GOLD ETF",
+      "category": "Gold",
+      "inav": 121.404,
+      "prev_nav": 121.4041,
+      "prev_nav_date": "",
+      "chg_pct": -0.0001,
+      "source_ts": "25-Dec-2026 22:48:17"
+    },
+    {
+      "recorded_at_ist": "2026-12-25 22:42:42",
       "amc": "Zerodha",
       "symbol": "NIFTYCASE",
       "name": "Zerodha CASE Nifty 50 ETF",
@@ -26,7 +61,7 @@
       "source_ts": "2026-12-24T10:29:59Z"
     },
     {
-      "recorded_at_ist": "2026-12-25 15:30:16",
+      "recorded_at_ist": "2026-12-25 22:42:42",
       "amc": "Zerodha",
       "symbol": "SILVERCASE",
       "name": "Zerodha CASE Silver ETF",
@@ -38,7 +73,7 @@
       "source_ts": "2026-12-24T09:59:05Z"
     },
     {
-      "recorded_at_ist": "2026-12-25 15:30:16",
+      "recorded_at_ist": "2026-12-25 22:42:42",
       "amc": "Zerodha",
       "symbol": "GOLDCASE",
       "name": "Zerodha CASE Gold ETF",
