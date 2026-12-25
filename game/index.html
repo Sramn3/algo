@@ -653,10 +653,12 @@
     }
 
     function openModal(id) {
-      if (id === 'settingsModal') renderSettingsEtfList();
-      if (id === 'portfolioModal') renderPortfolioModal();
-      if (id === 'historyModal') renderHistoryModal();
       document.getElementById(id).classList.remove('hidden');
+      try {
+        if (id === 'settingsModal') renderSettingsEtfList();
+        if (id === 'portfolioModal') renderPortfolioModal();
+        if (id === 'historyModal') renderHistoryModal();
+      } catch (e) { console.error(e); }
     }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
