@@ -205,11 +205,19 @@
         <button onclick="closeModal('etfsModal')" class="text-slate-400 hover:text-white text-sm">✕</button>
       </div>
       <div class="space-y-2 text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
+          <div class="text-slate-300 font-semibold">📱 Phone Cache (IndexedDB)</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="syncToPhone()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold">🔄 Sync to Phone</button>
+            <button type="button" onclick="clearPhoneCache()" class="py-1.5 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold">🗑 Clear Cache</button>
+          </div>
+          <div id="cacheStatus" class="text-[11px] text-slate-400">Using built-in GitHub data</div>
+        </div>
         <label class="flex items-center gap-2 cursor-pointer text-cyan-300 font-semibold pb-1 border-b border-slate-800">
           <input id="selectAllEtfsChk" type="checkbox" checked onchange="toggleSelectAllEtfs()" class="rounded accent-cyan-400" />
           <span>Select All</span>
         </label>
-        <div id="etfSelectList" class="space-y-1.5"></div>
+        <div id="etfSelectList" class="space-y-1.5 max-h-52 overflow-y-auto"></div>
       </div>
       <button onclick="applyEtfSelection()" class="w-full py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-sm">Done</button>
     </div>
@@ -268,13 +276,109 @@
       startNiftyUnits = 0;
     }
 
+    const IDB_NAME = 'aazhian_game_cache';
+    const IDB_STORE = 'datasets';
+
+    function openIdb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbGet(key) {
+      try {
+        const db = await openIdb();
+        return await new Promise((res, rej) => {
+          const r = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        });
+      } catch { return null; }
+    }
+    async function idbSet(key, val) {
+      const db = await openIdb();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+    async function clearPhoneCache() {
+      try {
+        const db = await openIdb();
+        await new Promise((res) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).clear();
+          tx.oncomplete = () => res();
+        });
+      } catch {}
+      document.getElementById('cacheStatus').textContent = 'Cache cleared — using GitHub data';
+      loadDataset(tf);
+    }
+    async function syncToPhone() {
+      const statusEl = document.getElementById('cacheStatus');
+      const url = localStorage.getItem('aazhian_vault_url') || prompt('Enter Apps Script Vault Web App URL:');
+      if (!url) return;
+      localStorage.setItem('aazhian_vault_url', url.trim());
+      const token = localStorage.getItem('aazhian_vault_token') || prompt('Enter Vault Guest/Owner Token:');
+      if (!token) return;
+      localStorage.setItem('aazhian_vault_token', token.trim());
+
+      statusEl.textContent = `Syncing ${tf} from Vault...`;
+      try {
+        const catRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'catalog', token: token.trim() }) }).then(r => r.json());
+        if (!catRes.ok) throw new Error(catRes.error || 'Catalog failed');
+        const enSyms = [...new Set((catRes.catalog.folders.ETF || [])
+          .filter(f => f.file.startsWith('EN_') && !f.file.includes('_INAV_') && f.file.endsWith(`_${tf}.json`))
+          .map(f => f.file.split('_').slice(0, -3).join('_')))];
+        const idxRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'data', token: token.trim(), symbol: 'IX_NIFTY50', tf, limit: 5000 }) }).then(r => r.json());
+        const map = new Map();
+        (idxRes.candles || []).forEach(c => {
+          const t = (c.datetime || c.date).slice(0, 16);
+          map.set(t, { t, nsei: c.close, p: {} });
+        });
+        const symsClean = [];
+        for (const sym of enSyms) {
+          const r = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'data', token: token.trim(), symbol: sym, tf, limit: 5000 }) }).then(r => r.json());
+          if (r.candles && r.candles.length) {
+            const short = sym.slice(3);
+            symsClean.push(short);
+            r.candles.forEach(c => {
+              const t = (c.datetime || c.date).slice(0, 16);
+              if (map.has(t)) map.get(t).p[short] = c.close;
+            });
+          }
+        }
+        const bars = Array.from(map.values()).filter(b => Object.keys(b.p).length > 0).sort((a, b) => a.t.localeCompare(b.t));
+        const synced = { tf, syms: symsClean, bars, navs: dataset ? dataset.navs : {} };
+        await idbSet(`nifty50_${tf}`, synced);
+        statusEl.textContent = `Synced ${symsClean.length} ETFs (${bars.length} bars) to Phone!`;
+        loadDataset(tf);
+      } catch (e) {
+        statusEl.textContent = 'Sync error: ' + e.message;
+      }
+    }
+
     async function loadDataset(newTf) {
       tf = newTf;
       document.querySelectorAll('[id^="tf-"]').forEach(el => el.classList.remove('active'));
       document.getElementById('tf-' + tf).classList.add('active');
       document.getElementById('tfBadge').textContent = tf;
-      const res = await fetch(`./data/nifty50_${tf}.json`);
-      dataset = await res.json();
+      const cached = await idbGet(`nifty50_${tf}`);
+      if (cached && cached.bars && cached.bars.length) {
+        dataset = cached;
+        if (cached.syms && cached.syms.length) ETFS = [...cached.syms];
+        const st = document.getElementById('cacheStatus');
+        if (st) st.textContent = `Loaded from Phone Cache (${ETFS.length} ETFs)`;
+      } else {
+        const res = await fetch(`./data/nifty50_${tf}.json`);
+        dataset = await res.json();
+        ETFS = [...ALL_ETFS];
+      }
+      document.getElementById('activeEtfCount').textContent = ETFS.length;
       barIdx = 0;
       initEmptyHoldings();
 
