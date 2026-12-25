@@ -346,8 +346,9 @@
       statusEl.textContent = `Syncing ${tf} from Vault...`;
       try {
         const catRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'catalog', token: token.trim() }) }).then(r => r.json());
-        if (!catRes.ok) throw new Error(catRes.error || 'Catalog failed');
-        const enSyms = [...new Set((catRes.catalog.folders.ETF || [])
+        const catalogObj = catRes.catalog || (catRes.folders ? catRes : null);
+        if (!catalogObj || !catalogObj.folders) throw new Error(catRes.error || JSON.stringify(catRes).slice(0, 100));
+        const enSyms = [...new Set((catalogObj.folders.ETF || [])
           .filter(f => f.file.startsWith('EN_') && !f.file.includes('_INAV_') && f.file.endsWith(`_${tf}.json`))
           .map(f => f.file.split('_').slice(0, -3).join('_')))];
         const idxRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'data', token: token.trim(), symbol: 'IX_NIFTY50', tf, limit: 5000 }) }).then(r => r.json());
