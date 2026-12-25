@@ -209,6 +209,7 @@
           <div class="text-slate-300 font-semibold">📱 Phone Cache (IndexedDB)</div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="syncToPhone()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold">🔄 Sync to Phone</button>
+            <button type="button" onclick="editVaultCreds()" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold">✎ URL/Token</button>
             <button type="button" onclick="clearPhoneCache()" class="py-1.5 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold">🗑 Clear Cache</button>
           </div>
           <div id="cacheStatus" class="text-[11px] text-slate-400">Using built-in GitHub data</div>
@@ -318,14 +319,29 @@
       document.getElementById('cacheStatus').textContent = 'Cache cleared — using GitHub data';
       loadDataset(tf);
     }
+    function editVaultCreds() {
+      const curUrl = localStorage.getItem('aazhian_vault_url') || '';
+      const curTok = localStorage.getItem('aazhian_vault_token') || '';
+      const u = prompt('Enter Apps Script Vault Web App URL (https://script.google.com/...):', curUrl);
+      if (u !== null) localStorage.setItem('aazhian_vault_url', u.trim());
+      const t = prompt('Enter Vault Guest/Owner Token:', curTok);
+      if (t !== null) localStorage.setItem('aazhian_vault_token', t.trim());
+    }
+
     async function syncToPhone() {
       const statusEl = document.getElementById('cacheStatus');
-      const url = localStorage.getItem('aazhian_vault_url') || prompt('Enter Apps Script Vault Web App URL:');
-      if (!url) return;
-      localStorage.setItem('aazhian_vault_url', url.trim());
-      const token = localStorage.getItem('aazhian_vault_token') || prompt('Enter Vault Guest/Owner Token:');
-      if (!token) return;
-      localStorage.setItem('aazhian_vault_token', token.trim());
+      let url = (localStorage.getItem('aazhian_vault_url') || '').trim();
+      let token = (localStorage.getItem('aazhian_vault_token') || '').trim();
+      if (!url || !url.startsWith('http')) {
+        url = (prompt('Enter Apps Script Vault Web App URL (https://script.google.com/...):', url) || '').trim();
+        if (!url) return;
+        localStorage.setItem('aazhian_vault_url', url);
+      }
+      if (!token) {
+        token = (prompt('Enter Vault Guest/Owner Token:') || '').trim();
+        if (!token) return;
+        localStorage.setItem('aazhian_vault_token', token);
+      }
 
       statusEl.textContent = `Syncing ${tf} from Vault...`;
       try {
