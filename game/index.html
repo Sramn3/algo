@@ -167,26 +167,47 @@
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-slate-300 font-semibold">Select ETFs & Amount (₹)</span>
-            <div class="flex items-center gap-2">
-              <input id="bulkAmtInput" type="number" value="100000" step="10000" class="w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right text-xs text-amber-300" />
-              <button type="button" onclick="toggleSelectAllEtfs()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-300 font-semibold">Select All</button>
-            </div>
-          </div>
-          <div id="settingsEtfList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto"></div>
-        </div>
-
         <div class="flex items-center gap-2">
           <input id="pauseOnSignalChk" type="checkbox" checked class="rounded" />
           <label for="pauseOnSignalChk" class="text-slate-300">Pause automatically when any held ETF hits Spread Threshold</label>
         </div>
 
-        <div class="pt-2 border-t border-slate-800 flex flex-wrap gap-2">
-          <button id="btnInitSelected" onclick="applySettings('selected')" class="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold ring-2 ring-emerald-400/50">✓ Start with Selected ETFs</button>
-          <button id="btnInitFresh" onclick="applySettings('fresh')" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 font-semibold">Fresh Entry (Manual)</button>
+        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
+          <div class="text-slate-400 font-semibold">Entry Mode</div>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-200">
+            <input type="radio" name="entryModeRadio" value="selected" checked class="accent-emerald-400" />
+            <span>Start with Selected ETFs (Next step)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-200">
+            <input type="radio" name="entryModeRadio" value="fresh" class="accent-cyan-400" />
+            <span>Fresh Entry (Manual)</span>
+          </label>
         </div>
+
+        <div class="pt-2 border-t border-slate-800">
+          <button onclick="onSettingsDone()" class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Next: Select ETFs & Amount Modal -->
+  <div id="etfSelectModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+    <div class="card w-full max-w-lg p-5 space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+        <h3 class="text-base font-bold text-emerald-400">Next: Select ETFs & Amount</h3>
+        <button onclick="closeModal('etfSelectModal')" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-slate-300 font-semibold">Amount per ETF (₹)</span>
+          <div class="flex items-center gap-2">
+            <input id="bulkAmtInput" type="number" value="100000" step="10000" class="w-28 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-right text-xs text-amber-300 font-bold" />
+            <button type="button" onclick="toggleSelectAllEtfs()" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold">Select All</button>
+          </div>
+        </div>
+        <div id="settingsEtfList" class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto"></div>
+        <button onclick="confirmSelectedEtfs()" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm">✓ Start Game</button>
       </div>
     </div>
   </div>
@@ -480,7 +501,7 @@
       chks.forEach(c => { c.checked = !allChecked; });
     }
 
-    function applySettings(initType) {
+    function onSettingsDone() {
       threshold = parseFloat(document.getElementById('threshInput').value) || 0.50;
       pauseOnSignal = document.getElementById('pauseOnSignalChk').checked;
       const targetDate = document.getElementById('startDateInput').value;
@@ -489,21 +510,23 @@
         barIdx = idx >= 0 ? idx : 0;
       }
       initEmptyHoldings();
-
-      const btnSel = document.getElementById('btnInitSelected');
-      const btnFresh = document.getElementById('btnInitFresh');
-      if (initType === 'selected' || initType === 'all1L') {
-        const amt = parseFloat(document.getElementById('bulkAmtInput').value) || 100000;
-        const chosen = Array.from(document.querySelectorAll('.settings-etf-chk:checked')).map(c => c.value);
-        (chosen.length ? chosen : ETFS).forEach(s => investAmount(s, amt));
-        startNiftyUnits = totalPortfolioValue() / dataset.bars[barIdx].nsei;
-        btnSel.className = 'flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold ring-2 ring-emerald-400/60';
-        btnFresh.className = 'flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold';
-      } else {
-        btnFresh.className = 'flex-1 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold ring-2 ring-cyan-400/60';
-        btnSel.className = 'flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold';
-      }
+      const radio = document.querySelector('input[name="entryModeRadio"]:checked');
+      const entryMode = radio ? radio.value : 'selected';
       closeModal('settingsModal');
+      if (entryMode === 'selected') {
+        renderSettingsEtfList();
+        document.getElementById('etfSelectModal').classList.remove('hidden');
+      } else {
+        render();
+      }
+    }
+
+    function confirmSelectedEtfs() {
+      const amt = parseFloat(document.getElementById('bulkAmtInput').value) || 100000;
+      const chosen = Array.from(document.querySelectorAll('.settings-etf-chk:checked')).map(c => c.value);
+      (chosen.length ? chosen : ETFS).forEach(s => investAmount(s, amt));
+      startNiftyUnits = totalPortfolioValue() / dataset.bars[barIdx].nsei;
+      closeModal('etfSelectModal');
       render();
     }
 
