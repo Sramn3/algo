@@ -358,16 +358,25 @@
           map.set(t, { t, nsei: c.close, p: {} });
         });
         const symsClean = [];
-        for (const sym of enSyms) {
-          const r = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'data', token: token.trim(), symbol: sym, tf, limit: 5000 }) }).then(r => r.json());
-          if (r.candles && r.candles.length) {
-            const short = sym.slice(3);
-            symsClean.push(short);
-            r.candles.forEach(c => {
-              const t = (c.datetime || c.date).slice(0, 16);
-              if (map.has(t)) map.get(t).p[short] = c.close;
-            });
-          }
+        let done = 0;
+        for (let i = 0; i < enSyms.length; i += 4) {
+          const chunk = enSyms.slice(i, i + 4);
+          const results = await Promise.all(chunk.map(sym =>
+            fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'data', token: token.trim(), symbol: sym, tf, limit: 5000 }) })
+              .then(r => r.json()).then(r => ({ sym, r })).catch(() => ({ sym, r: null }))
+          ));
+          results.forEach(({ sym, r }) => {
+            done++;
+            if (r && r.candles && r.candles.length) {
+              const short = sym.slice(3);
+              symsClean.push(short);
+              r.candles.forEach(c => {
+                const t = (c.datetime || c.date).slice(0, 16);
+                if (map.has(t)) map.get(t).p[short] = c.close;
+              });
+            }
+          });
+          statusEl.textContent = `Syncing ${tf}: ${done} / ${enSyms.length} ETFs...`;
         }
         const bars = Array.from(map.values()).filter(b => Object.keys(b.p).length > 0).sort((a, b) => a.t.localeCompare(b.t));
         const synced = { tf, syms: symsClean, bars, navs: dataset ? dataset.navs : {} };
