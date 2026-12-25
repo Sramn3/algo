@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nifty 50 ETF Swap Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #0a0e17; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .card { background: #131a29; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
+    .pill { padding: 5px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: #141b2d; color: #94a3b8; }
+    .pill.active { background: #d4af37; color: #000; border-color: #d4af37; }
+    .pill.cyan.active { background: #06b6d4; color: #000; border-color: #06b6d4; }
+  </style>
+</head>
+<body class="min-h-screen p-3 md:p-5 max-w-5xl mx-auto">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div>
+      <h1 class="text-lg font-extrabold text-white flex items-center gap-2">
+        <span class="px-2 py-0.5 text-xs rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">GAME</span>
+        Nifty 50 ETF Swap Simulator
+      </h1>
+      <p id="statusBar" class="text-xs text-slate-400 mt-0.5">Loading dataset...</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button onclick="downloadMD()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-cyan-500/30">Download .MD</button>
+      <button onclick="downloadCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-emerald-500/30">Download .CSV</button>
+    </div>
+  </div>
+
+  <!-- Mode & Timeframe Selectors -->
+  <div class="card p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="text-[11px] text-slate-400 mr-1">Timeframe:</span>
+      <button id="tf-5m" class="pill" onclick="loadTf('5m')">5m (60d)</button>
+      <button id="tf-15m" class="pill active" onclick="loadTf('15m')">15m (60d)</button>
+      <button id="tf-1h" class="pill" onclick="loadTf('1h')">1h (2y)</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="text-[11px] text-slate-400 mr-1">Mode:</span>
+      <button id="mode-inav" class="pill cyan active" onclick="setMode('inav')">Synthetic iNAV (^NSEI)</button>
+      <button id="mode-ltp" class="pill cyan" onclick="setMode('ltp')">LTP Mode (Snapshot)</button>
+    </div>
+  </div>
+
+  <!-- Playback Controls -->
+  <div class="card p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="playBtn" onclick="togglePlay()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 text-black text-xs font-bold">▶ Play</button>
+      <button onclick="stepBar(1)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold border border-white/10">+1 Candle</button>
+      <button onclick="setSpeed(1)" id="spd-1" class="pill active">1x</button>
+      <button onclick="setSpeed(5)" id="spd-5" class="pill">5x</button>
+      <button onclick="setSpeed(20)" id="spd-20" class="pill">20x</button>
+      <button onclick="resetGame()" class="px-3 py-1.5 rounded-lg bg-rose-950/60 text-rose-300 text-xs font-semibold border border-rose-500/30">↺ Reset</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-3 text-xs">
+      <label class="flex items-center gap-1.5 text-slate-300">
+        Auto-Swap:
+        <select id="autoThresh" class="bg-slate-900 border border-white/15 rounded px-2 py-1 text-xs text-amber-300">
+          <option value="0">Manual Only</option>
+          <option value="0.25">0.25%</option>
+          <option value="0.50">0.50%</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-1.5 text-slate-300">
+        Cost%:
+        <input id="costPct" type="number" step="0.01" value="0.05" class="w-16 bg-slate-900 border border-white/15 rounded px-2 py-1 text-xs text-white" />
+      </label>
+    </div>
+  </div>
+
+  <!-- Scoreboard -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-3">
+    <div class="card p-3">
+      <div class="text-[11px] text-slate-400">Current Candle (IST)</div>
+      <div id="curTime" class="text-sm font-bold text-white mt-0.5">--</div>
+      <div id="curIdx" class="text-xs text-cyan-400 mt-0.5">^NSEI: --</div>
+    </div>
+    <div class="card p-3">
+      <div class="text-[11px] text-slate-400">SI Unit (Nifty Units)</div>
+      <div id="siGame" class="text-sm font-bold text-amber-400 mt-0.5">--</div>
+      <div id="siDiff" class="text-xs text-slate-400 mt-0.5">vs B&amp;H: --</div>
+    </div>
+    <div class="card p-3">
+      <div class="text-[11px] text-slate-400">Swaps &amp; Brokerage</div>
+      <div id="swapStats" class="text-sm font-bold text-white mt-0.5">0 Swaps</div>
+      <div id="costStats" class="text-xs text-rose-400 mt-0.5">Cost: ₹0</div>
+    </div>
+    <div class="card p-3">
+      <div class="text-[11px] text-slate-400">Held Lots (₹1L + ₹1L)</div>
+      <div id="lot0Txt" class="text-xs font-semibold text-emerald-300 mt-0.5">--</div>
+      <div id="lot1Txt" class="text-xs font-semibold text-sky-300 mt-0.5">--</div>
+    </div>
+  </div>
+
+  <!-- Live ETF Table -->
+  <div class="card overflow-hidden mb-3">
+    <div class="px-4 py-2.5 border-b border-white/10 flex justify-between items-center">
+      <span class="text-xs font-bold text-slate-300">NIFTY 50 ETFs (Click Swap on any cheaper ETF)</span>
+      <span id="spreadBadge" class="text-xs font-mono text-cyan-300">Spread: --%</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-900/60 text-slate-400">
+          <tr>
+            <th class="px-3 py-2">ETF</th>
+            <th class="px-3 py-2 text-right">LTP (₹)</th>
+            <th class="px-3 py-2 text-right" id="fairColHdr">Syn iNAV</th>
+            <th class="px-3 py-2 text-right">Diff %</th>
+            <th class="px-3 py-2 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="etfBody" class="divide-y divide-white/5"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Trade Log -->
+  <div class="card p-3">
+    <div class="text-xs font-bold text-slate-300 mb-2">Swap Log</div>
+    <div id="tradeLog" class="text-xs text-slate-400 max-h-40 overflow-y-auto space-y-1 font-mono">No swaps yet.</div>
+  </div>
+
+<script>
+let DATA = null;
+let TF = '15m';
+let MODE = 'inav';
+let IDX = 0;
+let TIMER = null;
+let SPEED = 1;
+let LOTS = [];
+let BH_QTY = {};
+let SWAPS = [];
+let TOTAL_COST = 0;
+let PREV_DAY_IDX = {};
+
+async function loadTf(tf) {
+  TF = tf;
+  ['5m', '15m', '1h'].forEach(x => document.getElementById('tf-' + x).classList.toggle('active', x === tf));
+  stopPlay();
+  document.getElementById('statusBar').textContent = `Loading ${tf} dataset...`;
+  const resp = await fetch(`data/nifty50_${tf}.json?t=${Date.now()}`);
+  DATA = await resp.json();
+  buildPrevDayIdx();
+  resetGame();
+}
+
+function buildPrevDayIdx() {
+  PREV_DAY_IDX = {};
+  const dayLast = {};
+  for (const r of DATA.rows) {
+    dayLast[r.t.slice(0, 10)] = r.idx;
+  }
+  const days = Object.keys(dayLast).sort();
+  for (let i = 1; i < days.length; i++) {
+    PREV_DAY_IDX[days[i]] = { prevIdx: dayLast[days[i - 1]], prevDate: days[i - 1] };
+  }
+}
+
+function setMode(m) {
+  MODE = m;
+  document.getElementById('mode-inav').classList.toggle('active', m === 'inav');
+  document.getElementById('mode-ltp').classList.toggle('active', m === 'ltp');
+  document.getElementById('fairColHdr').textContent = m === 'inav' ? 'Syn iNAV' : 'Snap Base';
+  render();
+}
+
+function setSpeed(s) {
+  SPEED = s;
+  [1, 5, 20].forEach(x => document.getElementById('spd-' + x).classList.toggle('active', x === s));
+  if (TIMER) { stopPlay(); togglePlay(); }
+}
+
+function resetGame() {
+  stopPlay();
+  if (!DATA || !DATA.rows.length) return;
+  IDX = 0;
+  const r0 = DATA.rows[0];
+  LOTS = [
+    { sym: 'NIFTYBEES', qty: 100000 / r0['NIFTYBEES'], snap: { ...r0 } },
+    { sym: 'NIFTYIETF', qty: 100000 / r0['NIFTYIETF'], snap: { ...r0 } },
+  ];
+  BH_QTY = { NIFTYBEES: LOTS[0].qty, NIFTYIETF: LOTS[1].qty };
+  SWAPS = [];
+  TOTAL_COST = 0;
+  document.getElementById('statusBar').textContent =
+    `${TF.toUpperCase()} • ${DATA.rows.length} candles (${DATA.rows[0].t} → ${DATA.rows[DATA.rows.length - 1].t})`;
+  render();
+}
+
+function getPrevNav(sym, dStr) {
+  const mp = DATA.navs[sym] || {};
+  const dates = Object.keys(mp).filter(d => d < dStr).sort();
+  return dates.length ? mp[dates[dates.length - 1]] : null;
+}
+
+function getLatestNav(sym, dStr) {
+  const mp = DATA.navs[sym] || {};
+  const dates = Object.keys(mp).filter(d => d <= dStr).sort();
+  return dates.length ? mp[dates[dates.length - 1]] : DATA.rows[IDX][sym];
+}
+
+function calcMetrics(row) {
+  const dStr = row.t.slice(0, 10);
+  const pInfo = PREV_DAY_IDX[dStr];
+  const out = {};
+  for (const sym of DATA.etfs) {
+    const ltp = row[sym];
+    let fair = ltp;
+    if (MODE === 'inav') {
+      const pNav = getPrevNav(sym, dStr);
+      if (pNav && pInfo && pInfo.prevIdx > 0) {
+        fair = pNav * (row.idx / pInfo.prevIdx);
+      }
+    } else {
+      fair = LOTS[0].snap[sym] || ltp;
+    }
+    const diffPct = fair > 0 ? ((ltp - fair) / fair) * 100 : 0;
+    out[sym] = { sym, ltp, fair, diffPct };
+  }
+  return out;
+}
+
+function executeSwap(lotIdx, targetSym) {
+  const row = DATA.rows[IDX];
+  const lot = LOTS[lotIdx];
+  if (!lot || lot.sym === targetSym) return;
+  const costPct = parseFloat(document.getElementById('costPct').value) || 0.05;
+  const sellPx = row[lot.sym];
+  const buyPx = row[targetSym];
+  const gross = lot.qty * sellPx;
+  const fee = gross * (costPct / 100);
+  const newQty = (gross - fee) / buyPx;
+  const metrics = calcMetrics(row);
+  const sp = metrics[lot.sym].diffPct - metrics[targetSym].diffPct;
+  SWAPS.push({
+    t: row.t,
+    lot: lotIdx + 1,
+    from: lot.sym,
+    to: targetSym,
+    sellPx,
+    buyPx,
+    spreadPct: Number(sp.toFixed(3)),
+    fee: Number(fee.toFixed(2)),
+  });
+  TOTAL_COST += fee;
+  lot.sym = targetSym;
+  lot.qty = newQty;
+  lot.snap = { ...row };
+  render();
+}
+
+function stepBar(n) {
+  if (!DATA) return;
+  for (let k = 0; k < n; k++) {
+    if (IDX >= DATA.rows.length - 1) { stopPlay(); break; }
+    IDX++;
+    const th = parseFloat(document.getElementById('autoThresh').value) || 0;
+    if (th > 0) {
+      const row = DATA.rows[IDX];
+      const m = calcMetrics(row);
+      const sorted = Object.values(m).sort((a, b) => a.diffPct - b.diffPct);
+      const cheapest = sorted[0];
+      for (let li = 0; li < LOTS.length; li++) {
+        const h = LOTS[li].sym;
+        if (h !== cheapest.sym && (m[h].diffPct - cheapest.diffPct) >= th) {
+          executeSwap(li, cheapest.sym);
+        }
+      }
+    }
+  }
+  render();
+}
+
+function togglePlay() {
+  if (TIMER) { stopPlay(); return; }
+  document.getElementById('playBtn').textContent = '⏸ Pause';
+  TIMER = setInterval(() => stepBar(SPEED), 250);
+}
+
+function stopPlay() {
+  if (TIMER) { clearInterval(TIMER); TIMER = null; }
+  document.getElementById('playBtn').textContent = '▶ Play';
+}
+
+function render() {
+  if (!DATA || !DATA.rows.length) return;
+  const row = DATA.rows[IDX];
+  const dStr = row.t.slice(0, 10);
+  document.getElementById('curTime').textContent = `${row.t} (${IDX + 1}/${DATA.rows.length})`;
+  document.getElementById('curIdx').textContent = `^NSEI: ${row.idx.toFixed(2)}`;
+
+  // SI Units (Nifty Units)
+  let bhInr = 0, simInr = 0;
+  for (const [s, q] of Object.entries(BH_QTY)) bhInr += q * getLatestNav(s, dStr);
+  for (const l of LOTS) simInr += l.qty * getLatestNav(l.sym, dStr);
+  const bhSi = bhInr / row.idx;
+  const simSi = simInr / row.idx;
+  const diffSi = simSi - bhSi;
+  const diffPct = bhSi > 0 ? (diffSi / bhSi) * 100 : 0;
+
+  document.getElementById('siGame').textContent = `${simSi.toFixed(4)} Units`;
+  document.getElementById('siDiff').textContent = `vs B&H: ${diffSi >= 0 ? '+' : ''}${diffSi.toFixed(4)} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(3)}%)`;
+  document.getElementById('siDiff').className = `text-xs mt-0.5 ${diffSi >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+  document.getElementById('swapStats').textContent = `${SWAPS.length} Swaps`;
+  document.getElementById('costStats').textContent = `Cost: ₹${TOTAL_COST.toFixed(0)}`;
+  document.getElementById('lot0Txt').textContent = `Lot 1: ${LOTS[0].sym} (${LOTS[0].qty.toFixed(2)})`;
+  document.getElementById('lot1Txt').textContent = `Lot 2: ${LOTS[1].sym} (${LOTS[1].qty.toFixed(2)})`;
+
+  const m = calcMetrics(row);
+  const list = Object.values(m).sort((a, b) => a.diffPct - b.diffPct);
+  const spread = list[list.length - 1].diffPct - list[0].diffPct;
+  document.getElementById('spreadBadge').textContent = `Top–Bot Spread: ${spread.toFixed(2)}%`;
+
+  const body = document.getElementById('etfBody');
+  body.innerHTML = list.map(item => {
+    const held0 = LOTS[0].sym === item.sym;
+    const held1 = LOTS[1].sym === item.sym;
+    const tag = held0 || held1 ? `<span class="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-300">HELD</span>` : '';
+    const clr = item.diffPct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+    const sign = item.diffPct >= 0 ? '+' : '';
+    return `<tr class="hover:bg-white/5">
+      <td class="px-3 py-2 font-semibold text-white">${item.sym}${tag}</td>
+      <td class="px-3 py-2 text-right font-mono">₹${item.ltp.toFixed(2)}</td>
+      <td class="px-3 py-2 text-right font-mono text-amber-300">₹${item.fair.toFixed(2)}</td>
+      <td class="px-3 py-2 text-right font-mono font-bold ${clr}">${sign}${item.diffPct.toFixed(2)}%</td>
+      <td class="px-3 py-2 text-right space-x-1">
+        ${!held0 ? `<button onclick="executeSwap(0,'${item.sym}')" class="px-2 py-0.5 rounded bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-[11px]">L1→</button>` : ''}
+        ${!held1 ? `<button onclick="executeSwap(1,'${item.sym}')" class="px-2 py-0.5 rounded bg-sky-600/30 text-sky-300 border border-sky-500/40 text-[11px]">L2→</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  const logEl = document.getElementById('tradeLog');
+  logEl.innerHTML = SWAPS.length
+    ? SWAPS.slice().reverse().map(s =>
+        `<div>[${s.t}] L${s.lot}: ${s.from} (₹${s.sellPx}) → ${s.to} (₹${s.buyPx}) | Sp: ${s.spreadPct}% | Fee: ₹${s.fee}</div>`
+      ).join('')
+    : 'No swaps yet.';
+}
+
+function downloadCSV() {
+  const hdr = 'timestamp,lot,from,to,sell_px,buy_px,spread_pct,fee_inr\n';
+  const rows = SWAPS.map(s => `${s.t},${s.lot},${s.from},${s.to},${s.sellPx},${s.buyPx},${s.spreadPct},${s.fee}`).join('\n');
+  triggerDownload(`nifty50_game_${TF}_${MODE}.csv`, hdr + rows, 'text/csv');
+}
+
+function downloadMD() {
+  const row = DATA.rows[IDX];
+  const md = `# Nifty 50 ETF Swap Game Report\n- **Timeframe:** ${TF}\n- **Mode:** ${MODE}\n- **End Candle:** ${row.t}\n- **Total Swaps:** ${SWAPS.length}\n- **Total Brokerage:** ₹${TOTAL_COST.toFixed(2)}\n- **SI Result:** ${document.getElementById('siGame').textContent} (${document.getElementById('siDiff').textContent})\n\n## Trades\n` +
+    SWAPS.map(s => `- \`${s.t}\` Lot ${s.lot}: ${s.from} → ${s.to} (Spread ${s.spreadPct}%, Fee ₹${s.fee})`).join('\n');
+  triggerDownload(`nifty50_game_${TF}_${MODE}.md`, md, 'text/markdown');
+}
+
+function triggerDownload(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+}
+
+loadTf('15m');
+</script>
+</body>
+</html>
