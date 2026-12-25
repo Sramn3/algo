@@ -643,7 +643,8 @@
     function renderEtfSelectList() {
       const box = document.getElementById('etfSelectList');
       if (!box) return;
-      box.innerHTML = ALL_ETFS.map(s => {
+      const masterList = (dataset && dataset.syms && dataset.syms.length) ? dataset.syms : ALL_ETFS;
+      box.innerHTML = masterList.map(s => {
         const checked = ETFS.includes(s) ? 'checked' : '';
         const m = dataset ? getMetrics(s, barIdx) : null;
         const premStr = m ? `${m.premPct >= 0 ? '+' : ''}${m.premPct.toFixed(2)}%` : '--';
@@ -664,8 +665,9 @@
     }
 
     function applyEtfSelection() {
+      const masterList = (dataset && dataset.syms && dataset.syms.length) ? dataset.syms : ALL_ETFS;
       const chosen = Array.from(document.querySelectorAll('.etf-part-chk:checked')).map(c => c.value);
-      ETFS = chosen.length ? chosen : [...ALL_ETFS];
+      ETFS = chosen.length ? chosen : [...masterList];
       document.getElementById('activeEtfCount').textContent = ETFS.length;
       closeModal('etfsModal');
       render();
