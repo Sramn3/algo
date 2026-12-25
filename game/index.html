@@ -531,15 +531,15 @@
       threshold = parseFloat(document.getElementById('threshInput').value) || 0.50;
       pauseOnSignal = document.getElementById('pauseOnSignalChk').checked;
       const targetDate = document.getElementById('startDateInput').value;
-      if (targetDate && dataset) {
+      if (targetDate && dataset && dataset.bars) {
         const idx = dataset.bars.findIndex(b => b.t.slice(0, 10) >= targetDate);
         barIdx = idx >= 0 ? idx : 0;
       }
       initEmptyHoldings();
       const radio = document.querySelector('input[name="entryModeRadio"]:checked');
       if (radio && radio.value === 'selected') {
-        renderSettingsEtfList();
         showSettingsStep(2);
+        try { renderSettingsEtfList(); } catch (e) { console.error(e); }
       } else {
         closeModal('settingsModal');
         render();
