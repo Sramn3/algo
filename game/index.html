@@ -133,7 +133,7 @@
   </div>
 
   <!-- Settings Modal (2-Step inside same modal) -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+  <div id="settingsModal" onclick="if(event.target===this) closeModal('settingsModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
     <div class="card w-full max-w-lg p-5 space-y-4">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
         <h3 class="text-base font-bold text-amber-400" id="settingsTitle">⚙ Backtest Settings</h3>
@@ -198,7 +198,7 @@
   </div>
 
   <!-- ETFs Selection Modal -->
-  <div id="etfsModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+  <div id="etfsModal" onclick="if(event.target===this) closeModal('etfsModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
     <div class="card w-full max-w-md p-5 space-y-4">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
         <h3 class="text-base font-bold text-cyan-400">📋 Participating ETFs</h3>
@@ -216,7 +216,7 @@
   </div>
 
   <!-- Portfolio Modal -->
-  <div id="portfolioModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+  <div id="portfolioModal" onclick="if(event.target===this) closeModal('portfolioModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
     <div class="card w-full max-w-2xl p-5 space-y-4">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
         <h3 class="text-base font-bold text-emerald-400">📊 Portfolio & Nippon NAV / Nifty Multiplier</h3>
@@ -227,7 +227,7 @@
   </div>
 
   <!-- History Modal -->
-  <div id="historyModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+  <div id="historyModal" onclick="if(event.target===this) closeModal('historyModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
     <div class="card w-full max-w-2xl p-5 space-y-4">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
         <h3 class="text-base font-bold text-violet-400">🗂 Saved Backtest Sessions</h3>
