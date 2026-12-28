@@ -1,5 +1,5 @@
 {
-  "updated_at_ist": "2026-12-25 22:42:42",
+  "updated_at_ist": "2026-12-28 16:29:45",
   "files": [
     {
       "file": "amc_inav_2026-12-23.csv",
@@ -15,6 +15,11 @@
       "file": "amc_inav_2026-12-25.csv",
       "date": "2026-12-25",
       "rows": 9
+    },
+    {
+      "file": "amc_inav_2026-12-28.csv",
+      "date": "2026-12-28",
+      "rows": 6
     }
   ]
 }
