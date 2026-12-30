@@ -97,24 +97,8 @@
       </div>
     </div>
 
-    <!-- GSNL-Style Front ETF Table -->
-    <div class="card overflow-x-auto">
-      <table class="w-full text-left border-collapse text-xs">
-        <thead>
-          <tr class="border-b border-slate-800 text-slate-400">
-            <th class="p-3">ETF</th>
-            <th class="p-3 text-right">LTP / Fair iNAV</th>
-            <th class="p-3 text-right">Prem/Disc %</th>
-            <th class="p-3 text-right">Entry Amount (₹)</th>
-            <th class="p-3 text-right">Holdings (Units & Value)</th>
-            <th class="p-3">Entry Snapshot</th>
-            <th class="p-3 text-right">Idle</th>
-            <th class="p-3 text-center">Actions (Swap / + / Sell)</th>
-          </tr>
-        </thead>
-        <tbody id="etfTable" class="divide-y divide-slate-800/70"></tbody>
-      </table>
-    </div>
+    <!-- Groww-Style ETF Holdings & Market List -->
+    <div id="etfTable" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
 
     <!-- Current Session Swap Log -->
     <div class="card p-4">
@@ -766,39 +750,51 @@
       const tbody = document.getElementById('etfTable');
       tbody.innerHTML = ETFS.map(s => {
         const m = getMetrics(s, barIdx);
-        const h = holdings[s];
+        const h = holdings[s] || { units: 0, entryPrice: 0, entryDate: '', entrySpread: 0, lastSwapBar: barIdx };
         const best = getBestTarget(s);
         const spread = m && best.sym ? (m.premPct - best.prem) : 0;
         const isSig = h.units > 0 && spread >= threshold;
         const val = m ? h.units * m.ltp : 0;
         const idle = h.units > 0 ? (barIdx - h.lastSwapBar) : 0;
+        const pnl = h.units > 0 && m ? (m.ltp - h.entryPrice) * h.units : 0;
 
-        return `<tr class="${isSig ? 'signal-row' : 'hover:bg-slate-800/40'}">
-          <td class="p-3 font-bold text-white">${s}</td>
-          <td class="p-3 text-right font-mono">${m ? `₹${m.ltp.toFixed(2)} <span class="text-slate-400">/ ${m.fair.toFixed(2)}</span>` : '--'}</td>
-          <td class="p-3 text-right font-mono ${m && m.premPct > 0 ? 'text-amber-400' : 'text-emerald-400'}">${m ? (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(3) + '%' : '--'}</td>
-          <td class="p-3 text-right">
-            <div class="inline-flex items-center gap-1">
-              <input id="amt-${s}" type="number" placeholder="100000" class="w-24 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-right text-xs" />
-              <button onclick="investAmount('${s}', parseFloat(document.getElementById('amt-${s}').value)||100000)" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 font-bold">Buy</button>
+        return `<div class="card p-3.5 space-y-2.5 ${isSig ? 'signal-row border-amber-500/50' : ''}">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-white">${s}</span>
+                ${h.units > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">${h.units.toFixed(2)} u</span>` : ''}
+                ${isSig ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">⚡ +${spread.toFixed(2)}%</span>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                ${h.units > 0 ? `Entry: ${h.entryDate.slice(5, 16)} @ ₹${h.entryPrice.toFixed(2)} • Idle ${idle}b` : `Fair iNAV: ${m ? '₹' + m.fair.toFixed(2) : '--'}`}
+              </div>
             </div>
-          </td>
-          <td class="p-3 text-right font-mono">
-            ${h.units > 0 ? `<div class="text-white font-bold">${h.units.toFixed(2)} u</div><div class="text-emerald-400">₹${Math.round(val).toLocaleString('en-IN')}</div>` : '<span class="text-slate-600">—</span>'}
-          </td>
-          <td class="p-3 text-[11px] text-slate-400">
-            ${h.units > 0 ? `${h.entryDate.slice(5, 16)} @ ₹${h.entryPrice.toFixed(2)} (${h.entrySpread >= 0 ? '+' : ''}${h.entrySpread.toFixed(2)}%)` : '—'}
-          </td>
-          <td class="p-3 text-right font-mono text-slate-400">${h.units > 0 ? idle + 'b' : '—'}</td>
-          <td class="p-3 text-center">
+            <div class="text-right font-mono">
+              <div class="text-sm font-bold text-white">${m ? '₹' + m.ltp.toFixed(2) : '--'}</div>
+              <div class="text-[11px] ${m && m.premPct > 0 ? 'text-amber-400' : 'text-emerald-400'}">${m ? (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(3) + '%' : '--'}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
             ${h.units > 0 ? `
-              <div class="inline-flex gap-1">
-                <button onclick="swapEtf('${s}','${best.sym}', true)" class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-bold">Swap → ${best.sym.replace('NIFTY','')}</button>
-                <button onclick="toggleBundle('${s}')" class="px-2 py-1 rounded ${bundleSet.has(s) ? 'bg-violet-500 text-black' : 'bg-slate-800 text-violet-300'} font-bold">+</button>
-                <button onclick="sellEtf('${s}')" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30">Sell</button>
-              </div>` : '<span class="text-slate-600">—</span>'}
-          </td>
-        </tr>`;
+              <div class="font-mono">
+                <span class="text-emerald-400 font-bold">₹${Math.round(val).toLocaleString('en-IN')}</span>
+                <span class="text-[11px] ml-1 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${pnl >= 0 ? '+' : ''}₹${Math.round(pnl).toLocaleString('en-IN')})</span>
+              </div>
+              <div class="inline-flex gap-1.5">
+                <button onclick="swapEtf('${s}','${best.sym}', true)" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold">Swap → ${best.sym.replace('NIFTY','')}</button>
+                <button onclick="toggleBundle('${s}')" class="px-2.5 py-1 rounded-lg ${bundleSet.has(s) ? 'bg-violet-500 text-black' : 'bg-slate-800 text-violet-300'} font-bold">+</button>
+                <button onclick="sellEtf('${s}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30">Sell</button>
+              </div>
+            ` : `
+              <div class="flex items-center gap-1.5 w-full">
+                <input id="amt-${s}" type="number" placeholder="₹ Amount" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white" />
+                <button onclick="investAmount('${s}', parseFloat(document.getElementById('amt-${s}').value)||0)" class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 font-bold">Buy</button>
+              </div>
+            `}
+          </div>
+        </div>`;
       }).join('');
 
       document.getElementById('swapCount').textContent = swaps.length;
