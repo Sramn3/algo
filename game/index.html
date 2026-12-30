@@ -82,6 +82,10 @@
       <div class="flex flex-wrap items-center gap-2">
         <select id="singleSignalTargetSel" class="hidden bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-xs text-emerald-300 font-mono"></select>
         <button id="signalSwapBtn" onclick="swapSignalAction()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">⚡ Swap All & Resume</button>
+        <label class="flex items-center gap-1 cursor-pointer text-xs text-amber-200 font-semibold px-2 py-1 rounded-lg bg-slate-900/70 border border-amber-500/30">
+          <input id="autoSwapChk" type="checkbox" class="rounded accent-amber-400" />
+          <span>Auto-Swap</span>
+        </label>
         <button onclick="dismissSignalAndPlay()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Skip & Resume</button>
       </div>
     </div>
@@ -158,6 +162,11 @@
         <div class="flex items-center gap-2">
           <input id="pauseOnSignalChk" type="checkbox" checked class="rounded" />
           <label for="pauseOnSignalChk" class="text-slate-300">Pause automatically when any held ETF hits Spread Threshold</label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="emptyTargetOnlyChk" type="checkbox" class="rounded accent-emerald-400" />
+          <label for="emptyTargetOnlyChk" class="text-slate-300">Swap only to Empty ETF (0 units — prevent merging)</label>
         </div>
 
         <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
@@ -533,9 +542,11 @@
     }
 
     function getBestTarget(excludeSym) {
+      const emptyOnly = document.getElementById('emptyTargetOnlyChk') && document.getElementById('emptyTargetOnlyChk').checked;
       let best = null, bestPrem = Infinity;
       ETFS.forEach(s => {
         if (s === excludeSym) return;
+        if (emptyOnly && holdings[s] && holdings[s].units > 0) return;
         const m = getMetrics(s, barIdx);
         if (m && m.premPct < bestPrem) { bestPrem = m.premPct; best = s; }
       });
@@ -767,6 +778,14 @@
         }
       });
       if (triggered.length > 0) {
+        const autoSwap = document.getElementById('autoSwapChk') && document.getElementById('autoSwapChk').checked;
+        if (autoSwap) {
+          triggered.forEach(t => {
+            const best = getBestTarget(t.from);
+            if (best.sym) swapEtf(t.from, best.sym, false);
+          });
+          return false;
+        }
         stopPlay();
         signalActive = true;
         lastTriggered = triggered;
