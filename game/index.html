@@ -883,12 +883,70 @@
 
     function renderHistoryModal() {
       const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
-      document.getElementById('historyBody').innerHTML = hist.length === 0
-        ? '<div class="text-slate-500">No saved sessions yet. Click "Reset & Save" after playing to save a session.</div>'
-        : hist.map(h => `<div class="p-3 rounded-lg bg-slate-900 flex justify-between items-center">
-            <div><b class="text-white">${h.name || h.savedAt}</b><div class="text-[11px] text-slate-400">${h.savedAt} • ${h.tf} / ${h.mode} • Thresh ${h.threshold}%</div></div>
-            <div class="font-mono text-cyan-400">${h.swapsCount} swaps • SI: ${h.finalNiftyUnits}</div>
-          </div>`).join('');
+      const body = document.getElementById('historyBody');
+      if (hist.length === 0) {
+        body.innerHTML = '<div class="text-slate-500">No saved sessions yet. Click "⏹ Stop / Exit" after playing to save a session.</div>';
+        return;
+      }
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+          <label class="flex items-center gap-1.5 cursor-pointer text-cyan-300 font-semibold">
+            <input id="histSelectAllChk" type="checkbox" checked onchange="toggleAllHistory()" class="rounded accent-cyan-400" />
+            <span>Select All</span>
+          </label>
+          <div class="flex gap-1.5">
+            <button onclick="exportSelectedHistory('md')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 font-semibold">⬇ .md</button>
+            <button onclick="exportSelectedHistory('csv')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 font-semibold">⬇ .csv</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          ${hist.map(h => `<div class="p-2.5 rounded-lg bg-slate-900 flex justify-between items-center gap-2">
+            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" class="hist-item-chk rounded accent-violet-400" value="${h.id}" checked />
+              <div class="min-w-0">
+                <div class="font-bold text-white truncate">${h.name || h.savedAt}</div>
+                <div class="text-[11px] text-slate-400">${h.savedAt} • ${h.tf} / ${h.mode} • ${h.swapsCount} swaps • SI: <span class="text-cyan-400">${h.finalNiftyUnits}</span></div>
+              </div>
+            </label>
+            <button onclick="deleteHistoryItem(${h.id})" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs">🗑</button>
+          </div>`).join('')}
+        </div>`;
+    }
+
+    function toggleAllHistory() {
+      const checked = document.getElementById('histSelectAllChk').checked;
+      document.querySelectorAll('.hist-item-chk').forEach(c => { c.checked = checked; });
+    }
+
+    function deleteHistoryItem(id) {
+      const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]').filter(h => h.id !== id);
+      localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+      document.getElementById('histCount').textContent = hist.length;
+      renderHistoryModal();
+    }
+
+    function exportSelectedHistory(fmt) {
+      const ids = new Set(Array.from(document.querySelectorAll('.hist-item-chk:checked')).map(c => Number(c.value)));
+      const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]').filter(h => ids.has(h.id));
+      if (!hist.length) return;
+      if (fmt === 'md') {
+        const lines = ['# Nifty 50 ETF Backtest History Export', ''];
+        hist.forEach(h => {
+          lines.push(`## ${h.name || h.savedAt} (${h.tf} / ${h.mode}, Thresh ${h.threshold}%, Final SI: ${h.finalNiftyUnits})`);
+          lines.push('| # | Time | From | To | Spread % | Value (₹) | ATR | Idle | SI |');
+          lines.push('|---|---|---|---|---|---|---|---|---|');
+          (h.swaps || []).forEach(s => lines.push(`| ${s.num} | ${s.time} | ${s.from} | ${s.to} | ${s.spreadPct}% | ${s.value} | ${s.atr} | ${s.idleBars} | ${s.niftyUnits} |`));
+          lines.push('');
+        });
+        downloadFile(`nifty50_history_${Date.now()}.md`, lines.join('\n'), 'text/markdown');
+      } else {
+        const lines = ['session,tf,mode,num,time,from,to,spread_pct,value,nsei,atr,idle_bars,nifty_units'];
+        hist.forEach(h => {
+          const sName = String(h.name || h.savedAt).replace(/,/g, ' ');
+          (h.swaps || []).forEach(s => lines.push(`${sName},${h.tf},${h.mode},${s.num},${s.time},${s.from},${s.to},${s.spreadPct},${s.value},${s.nsei},${s.atr},${s.idleBars},${s.niftyUnits}`));
+        });
+        downloadFile(`nifty50_history_${Date.now()}.csv`, lines.join('\n'), 'text/csv');
+      }
     }
 
     function downloadFile(name, content, type) {
