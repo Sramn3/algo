@@ -896,7 +896,7 @@
           </label>
           <div class="flex gap-1.5">
             <button onclick="exportSelectedHistory('md')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 font-semibold">⬇ .md</button>
-            <button onclick="exportSelectedHistory('csv')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 font-semibold">⬇ .csv</button>
+            <button onclick="clearAllHistory()" class="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-xs text-rose-300 font-semibold">🗑 Clear All</button>
           </div>
         </div>
         <div class="space-y-2">
@@ -922,6 +922,12 @@
       const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]').filter(h => h.id !== id);
       localStorage.setItem(HIST_KEY, JSON.stringify(hist));
       document.getElementById('histCount').textContent = hist.length;
+      renderHistoryModal();
+    }
+
+    function clearAllHistory() {
+      localStorage.removeItem(HIST_KEY);
+      document.getElementById('histCount').textContent = '0';
       renderHistoryModal();
     }
 
