@@ -1,5 +1,5 @@
 {
-  "recorded_at_ist": "2026-12-29 23:47:59",
+  "recorded_at_ist": "2026-12-30 15:56:04",
   "total_rows": 6,
   "counts": {
     "Mirae": 42,
@@ -13,76 +13,76 @@
   },
   "rows": [
     {
-      "recorded_at_ist": "2026-12-29 23:47:59",
+      "recorded_at_ist": "2026-12-30 15:56:04",
       "amc": "Mirae",
       "symbol": "NIFTYETF",
       "name": "MIRAE ASSET NIFTY 50 ETF",
       "category": "Nifty 50",
-      "inav": 275.418841,
-      "prev_nav": 276.678,
+      "inav": 273.280309,
+      "prev_nav": 275.4162,
       "prev_nav_date": "",
-      "chg_pct": -0.4551,
-      "source_ts": "2026-12-29T10:29:59.221Z"
+      "chg_pct": -0.7755,
+      "source_ts": "2026-12-30T10:26:03.655Z"
     },
     {
-      "recorded_at_ist": "2026-12-29 23:47:59",
+      "recorded_at_ist": "2026-12-30 15:56:04",
       "amc": "Mirae",
       "symbol": "SILVERAG",
       "name": "Mirae Asset Silver ETF",
       "category": "Silver",
-      "inav": 145.287,
-      "prev_nav": 142.6459,
+      "inav": 140.698,
+      "prev_nav": 144.8718,
       "prev_nav_date": "",
-      "chg_pct": 1.8515,
-      "source_ts": "29-Dec-2026 23:53:34"
+      "chg_pct": -2.881,
+      "source_ts": "30-Dec-2026 16:01:40"
     },
     {
-      "recorded_at_ist": "2026-12-29 23:47:59",
+      "recorded_at_ist": "2026-12-30 15:56:04",
       "amc": "Mirae",
       "symbol": "GOLDETF",
       "name": "MIRAE ASSET GOLD ETF",
       "category": "Gold",
-      "inav": 121.098,
-      "prev_nav": 120.6228,
+      "inav": 119.494,
+      "prev_nav": 120.7464,
       "prev_nav_date": "",
-      "chg_pct": 0.394,
-      "source_ts": "29-Dec-2026 23:53:34"
+      "chg_pct": -1.0372,
+      "source_ts": "30-Dec-2026 16:01:40"
     },
     {
-      "recorded_at_ist": "2026-12-29 23:47:59",
+      "recorded_at_ist": "2026-12-30 15:56:04",
       "amc": "Zerodha",
       "symbol": "NIFTYCASE",
       "name": "Zerodha CASE Nifty 50 ETF",
       "category": "Nifty 50",
-      "inav": 10.173389,
+      "inav": 10.094442,
       "prev_nav": 10.173,
       "prev_nav_date": "2026-12-29",
-      "chg_pct": 0.0038,
-      "source_ts": "2026-12-29T10:29:49Z"
+      "chg_pct": -0.7722,
+      "source_ts": "2026-12-30T10:25:59Z"
     },
     {
-      "recorded_at_ist": "2026-12-29 23:47:59",
+      "recorded_at_ist": "2026-12-30 15:56:04",
       "amc": "Zerodha",
       "symbol": "SILVERCASE",
       "name": "Zerodha CASE Silver ETF",
       "category": "Silver",
-      "inav": 14.9899,
-      "prev_nav": 14.7234,
-      "prev_nav_date": "2026-12-28",
-      "chg_pct": 1.81,
-      "source_ts": "2026-12-29T09:04:42Z"
+      "inav": 14.5502,
+      "prev_nav": 14.9473,
+      "prev_nav_date": "2026-12-29",
+      "chg_pct": -2.6567,
+      "source_ts": "2026-12-30T08:36:17Z"
     },
     {
-      "recorded_at_ist": "2026-12-29 23:47:59",
+      "recorded_at_ist": "2026-12-30 15:56:04",
       "amc": "Zerodha",
       "symbol": "GOLDCASE",
       "name": "Zerodha CASE Gold ETF",
       "category": "Gold",
-      "inav": 19.5743,
-      "prev_nav": 19.4791,
-      "prev_nav_date": "2026-12-28",
-      "chg_pct": 0.4887,
-      "source_ts": "2026-12-29T09:04:31Z"
+      "inav": 19.3181,
+      "prev_nav": 19.4967,
+      "prev_nav_date": "2026-12-29",
+      "chg_pct": -0.9161,
+      "source_ts": "2026-12-30T08:36:04Z"
     }
   ]
 }
