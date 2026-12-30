@@ -240,6 +240,17 @@
     </div>
   </div>
 
+  <!-- Session Result Popup -->
+  <div id="sessionResultModal" onclick="if(event.target===this) closeModal('sessionResultModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+    <div class="card w-full max-w-md p-5 space-y-3">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+        <h3 class="text-base font-bold text-amber-400" id="resModalTitle">Session Result</h3>
+        <button onclick="closeModal('sessionResultModal')" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div id="resModalBody" class="text-xs space-y-2.5"></div>
+    </div>
+  </div>
+
   <!-- History Modal -->
   <div id="historyModal" onclick="if(event.target===this) closeModal('historyModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
     <div class="card w-full max-w-2xl p-5 space-y-4">
@@ -268,6 +279,7 @@
     // Holdings per ETF: { units, entryPrice, entryDate, entrySpread, entryNsei, lastSwapBar }
     let holdings = {};
     let cashBalance = 0;
+    let totalBrokerage = 0;
     let startNiftyUnits = 0;
     let swaps = [];
     let bundleSet = new Set();
@@ -285,9 +297,23 @@
         holdings[s] = { units: 0, entryPrice: 0, entryDate: '', entrySpread: 0, entryNsei: 0, lastSwapBar: barIdx };
       });
       cashBalance = 0;
+      totalBrokerage = 0;
       bundleSet.clear();
       swaps = [];
       startNiftyUnits = 0;
+    }
+
+    function isLiquidEtf(sym) {
+      if (sym === 'MONIFTY500') return false;
+      if (!dataset || !dataset.bars || !dataset.bars.length) return true;
+      let hits = 0;
+      const step = Math.max(1, Math.floor(dataset.bars.length / 100));
+      let total = 0;
+      for (let i = 0; i < dataset.bars.length; i += step) {
+        total++;
+        if (dataset.bars[i].p && dataset.bars[i].p[sym]) hits++;
+      }
+      return total === 0 ? true : (hits / total) >= 0.50;
     }
 
     const IDB_NAME = 'aazhian_game_cache';
@@ -409,13 +435,13 @@
       const cached = await idbGet(`nifty50_${tf}`);
       if (cached && cached.bars && cached.bars.length) {
         dataset = cached;
-        if (cached.syms && cached.syms.length) ETFS = [...cached.syms];
+        if (cached.syms && cached.syms.length) ETFS = cached.syms.filter(isLiquidEtf);
         const st = document.getElementById('cacheStatus');
-        if (st) st.textContent = `Loaded from Phone Cache (${ETFS.length} ETFs)`;
+        if (st) st.textContent = `Loaded from Phone Cache (${cached.syms.length} total, ${ETFS.length} liquid)`;
       } else {
         const res = await fetch(`./data/nifty50_${tf}.json`);
         dataset = await res.json();
-        ETFS = [...ALL_ETFS];
+        ETFS = ALL_ETFS.filter(isLiquidEtf);
       }
       document.getElementById('activeEtfCount').textContent = ETFS.length;
       barIdx = 0;
@@ -526,9 +552,15 @@
     function investAmount(sym, amt) {
       const m = getMetrics(sym, barIdx);
       if (!m || amt <= 0) return;
-      const units = Math.floor(amt / m.ltp);
-      const used = units * m.ltp;
-      cashBalance += (amt - used);
+      let units = Math.floor(amt / m.ltp);
+      let leftover = amt - (units * m.ltp);
+      const neededForExtra = m.ltp - leftover;
+      if (cashBalance >= neededForExtra && neededForExtra > 0) {
+        units += 1;
+        cashBalance -= neededForExtra;
+      } else {
+        cashBalance += leftover;
+      }
       if (units <= 0) { render(); return; }
       holdings[sym] = {
         units,
@@ -559,8 +591,16 @@
       if (!mFrom || !mTo) return;
 
       const val = h.units * mFrom.ltp;
-      const newUnits = Math.floor(val / mTo.ltp);
-      cashBalance += (val - (newUnits * mTo.ltp));
+      totalBrokerage += val * 0.001; // 0.1% brokerage/STT
+      let newUnits = Math.floor(val / mTo.ltp);
+      let leftover = val - (newUnits * mTo.ltp);
+      const neededForExtra = mTo.ltp - leftover;
+      if (cashBalance >= neededForExtra && neededForExtra > 0) {
+        newUnits += 1;
+        cashBalance -= neededForExtra;
+      } else {
+        cashBalance += leftover;
+      }
       const idleBars = barIdx - h.lastSwapBar;
       const atr = calcATR(barIdx);
 
@@ -676,19 +716,24 @@
       const box = document.getElementById('etfSelectList');
       if (!box) return;
       const masterList = (dataset && dataset.syms && dataset.syms.length) ? dataset.syms : ALL_ETFS;
-      box.innerHTML = masterList.map(s => {
+      const liquid = masterList.filter(isLiquidEtf);
+      const lowLiq = masterList.filter(s => !isLiquidEtf(s));
+      const rowHtml = (s, isLow) => {
         const checked = ETFS.includes(s) ? 'checked' : '';
         const m = dataset ? getMetrics(s, barIdx) : null;
         const premStr = m ? `${m.premPct >= 0 ? '+' : ''}${m.premPct.toFixed(2)}%` : '--';
         const premCls = m && m.premPct > 0 ? 'text-amber-400' : 'text-emerald-400';
-        return `<label class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/80 border border-slate-800 cursor-pointer">
+        return `<label class="flex items-center justify-between gap-2 p-2 rounded-lg ${isLow ? 'bg-slate-950/40 opacity-60' : 'bg-slate-950/80'} border border-slate-800 cursor-pointer">
           <span class="flex items-center gap-2">
             <input type="checkbox" class="etf-part-chk rounded accent-cyan-400" value="${s}" ${checked} />
             <span class="font-bold text-white">${s}</span>
+            ${isLow ? '<span class="text-[10px] px-1 rounded bg-rose-500/20 text-rose-300">Low Liq</span>' : ''}
           </span>
           <span class="font-mono text-[11px] ${premCls}">${premStr}</span>
         </label>`;
-      }).join('');
+      };
+      box.innerHTML = liquid.map(s => rowHtml(s, false)).join('') +
+        (lowLiq.length ? `<div class="pt-2 text-[11px] text-slate-500 font-semibold">Low-Liquidity / Excluded (${lowLiq.length})</div>` + lowLiq.map(s => rowHtml(s, true)).join('') : '');
     }
 
     function toggleSelectAllEtfs() {
@@ -810,6 +855,10 @@
       if (save) {
         const rawName = (document.getElementById('sessionNameInput').value || '').trim();
         const defName = `Run ${tf} (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`;
+        const nsei = dataset && dataset.bars[barIdx] ? dataset.bars[barIdx].nsei : 1;
+        const pv = totalPortfolioValue();
+        const finalSI = +(pv / nsei).toFixed(4);
+        const netSI = +((pv - totalBrokerage) / nsei).toFixed(4);
         const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
         hist.unshift({
           id: Date.now(),
@@ -817,7 +866,10 @@
           savedAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
           tf, mode, threshold,
           swapsCount: swaps.length,
-          finalNiftyUnits: dataset && dataset.bars[barIdx] ? +(totalPortfolioValue() / dataset.bars[barIdx].nsei).toFixed(4) : 0,
+          startSI: +startNiftyUnits.toFixed(4),
+          finalNiftyUnits: finalSI,
+          netNiftyUnits: netSI,
+          totalBrokerage: +totalBrokerage.toFixed(2),
           swaps
         });
         localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 30)));
@@ -993,14 +1045,12 @@
         </div>
         <div class="space-y-2">
           ${hist.map(h => `<div class="p-2.5 rounded-lg bg-slate-900 flex justify-between items-center gap-2">
-            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-              <input type="checkbox" class="hist-item-chk rounded accent-violet-400" value="${h.id}" checked />
-              <div class="min-w-0">
-                <div class="font-bold text-white truncate">${h.name || h.savedAt}</div>
-                <div class="text-[11px] text-slate-400">${h.savedAt} • ${h.tf} / ${h.mode} • ${h.swapsCount} swaps • SI: <span class="text-cyan-400">${h.finalNiftyUnits}</span></div>
-              </div>
-            </label>
-            <button onclick="deleteHistoryItem(${h.id})" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs">🗑</button>
+            <input type="checkbox" class="hist-item-chk rounded accent-violet-400 shrink-0" value="${h.id}" checked />
+            <div onclick="openSessionResult(${h.id})" class="min-w-0 flex-1 cursor-pointer hover:opacity-85">
+              <div class="font-bold text-white truncate">${h.name || h.savedAt}</div>
+              <div class="text-[11px] text-slate-400">${h.savedAt} • ${h.tf} / ${h.mode} • ${h.swapsCount} swaps • SI: <span class="text-cyan-400">${h.finalNiftyUnits}</span></div>
+            </div>
+            <button onclick="deleteHistoryItem(${h.id})" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs shrink-0">🗑</button>
           </div>`).join('')}
         </div>`;
     }
@@ -1023,6 +1073,30 @@
       renderHistoryModal();
     }
 
+    function openSessionResult(id) {
+      const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+      const h = hist.find(x => x.id === id);
+      if (!h) return;
+      const startSI = h.startSI || (h.swaps && h.swaps[0] ? h.swaps[0].niftyUnits : 0);
+      const grossGain = +(h.finalNiftyUnits - startSI).toFixed(4);
+      const netSI = h.netNiftyUnits !== undefined ? h.netNiftyUnits : h.finalNiftyUnits;
+      const netGain = +(netSI - startSI).toFixed(4);
+      const isWin = netGain >= 0;
+      document.getElementById('resModalTitle').textContent = h.name || h.savedAt;
+      document.getElementById('resModalBody').innerHTML = `
+        <div class="p-3 rounded-xl ${isWin ? 'bg-emerald-500/15 border border-emerald-500/40' : 'bg-rose-500/15 border border-rose-500/40'} flex justify-between items-center">
+          <span class="font-bold text-sm ${isWin ? 'text-emerald-300' : 'text-rose-300'}">${isWin ? '🏆 WINNING SESSION' : '📉 LOSING SESSION'}</span>
+          <span class="font-mono text-xs text-slate-300">${h.swapsCount} Swaps</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-lg bg-slate-900"><div class="text-slate-400">Start SI</div><div class="font-mono font-bold text-white text-sm">${startSI}</div></div>
+          <div class="p-2.5 rounded-lg bg-slate-900"><div class="text-slate-400">Brokerage (0.1%)</div><div class="font-mono font-bold text-amber-400 text-sm">₹${Math.round(h.totalBrokerage || 0).toLocaleString('en-IN')}</div></div>
+          <div class="p-2.5 rounded-lg bg-slate-900"><div class="text-slate-400">Gross Final SI</div><div class="font-mono font-bold text-cyan-400 text-sm">${h.finalNiftyUnits} (${grossGain >= 0 ? '+' : ''}${grossGain})</div></div>
+          <div class="p-2.5 rounded-lg bg-slate-900"><div class="text-slate-400">Net Final SI (After 0.1%)</div><div class="font-mono font-bold ${isWin ? 'text-emerald-400' : 'text-rose-400'} text-sm">${netSI} (${netGain >= 0 ? '+' : ''}${netGain})</div></div>
+        </div>`;
+      document.getElementById('sessionResultModal').classList.remove('hidden');
+    }
+
     function exportSelectedHistory(fmt) {
       const ids = new Set(Array.from(document.querySelectorAll('.hist-item-chk:checked')).map(c => Number(c.value)));
       const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]').filter(h => ids.has(h.id));
@@ -1030,7 +1104,10 @@
       if (fmt === 'md') {
         const lines = ['# Nifty 50 ETF Backtest History Export', ''];
         hist.forEach(h => {
-          lines.push(`## ${h.name || h.savedAt} (${h.tf} / ${h.mode}, Thresh ${h.threshold}%, Final SI: ${h.finalNiftyUnits})`);
+          const startSI = h.startSI || 0;
+          const netSI = h.netNiftyUnits !== undefined ? h.netNiftyUnits : h.finalNiftyUnits;
+          lines.push(`## ${h.name || h.savedAt} (${h.tf} / ${h.mode}, Thresh ${h.threshold}%)`);
+          lines.push(`- **Start SI:** ${startSI} | **Gross Final SI:** ${h.finalNiftyUnits} | **Net Final SI (after 0.1%):** ${netSI} | **Brokerage:** ₹${h.totalBrokerage || 0}`);
           lines.push('| # | Time | From | To | Spread % | Value (₹) | ATR | Idle | SI |');
           lines.push('|---|---|---|---|---|---|---|---|---|');
           (h.swaps || []).forEach(s => lines.push(`| ${s.num} | ${s.time} | ${s.from} | ${s.to} | ${s.spreadPct}% | ${s.value} | ${s.atr} | ${s.idleBars} | ${s.niftyUnits} |`));
