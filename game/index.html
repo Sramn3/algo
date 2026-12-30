@@ -718,7 +718,13 @@
         const radio = document.querySelector('input[name="entryModeRadio"]:checked');
         if (radio && radio.value === 'selected' && dataset && dataset.bars && dataset.bars[barIdx]) {
           const amt = parseFloat(document.getElementById('bulkAmtInput').value) || 100000;
-          ETFS.forEach(s => investAmount(s, amt));
+          const scored = ETFS.map(s => {
+            const m = getMetrics(s, barIdx);
+            return m ? { sym: s, prem: m.premPct } : null;
+          }).filter(Boolean).sort((a, b) => a.prem - b.prem);
+          const discounted = scored.filter(x => x.prem < 0);
+          const targets = discounted.length > 0 ? discounted : scored.slice(0, Math.ceil(scored.length / 2));
+          targets.forEach(x => investAmount(x.sym, amt));
           const nsei = dataset.bars[barIdx].nsei;
           if (nsei) startNiftyUnits = totalPortfolioValue() / nsei;
         }
