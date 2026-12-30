@@ -80,6 +80,7 @@
     <div id="signalBanner" class="hidden card p-3 border-amber-500/50 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2">
       <div class="text-xs text-amber-200 font-semibold" id="signalText">⚡ Spread Signal Triggered!</div>
       <div class="flex items-center gap-2">
+        <button onclick="swapAllSignals()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">⚡ Swap All & Resume</button>
         <button onclick="dismissSignalAndPlay()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Skip & Resume</button>
       </div>
     </div>
@@ -745,6 +746,20 @@
 
     function updateSpeed() {
       if (playing) { stopPlay(); togglePlay(); }
+    }
+
+    function swapAllSignals() {
+      ETFS.forEach(s => {
+        if (!holdings[s] || holdings[s].units <= 0) return;
+        const m = getMetrics(s, barIdx);
+        const best = getBestTarget(s);
+        if (m && best.sym && (m.premPct - best.prem) >= threshold) {
+          swapEtf(s, best.sym, false);
+        }
+      });
+      signalActive = false;
+      document.getElementById('signalBanner').classList.add('hidden');
+      if (!playing) togglePlay();
     }
 
     function dismissSignalAndPlay() {
