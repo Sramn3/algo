@@ -458,7 +458,17 @@
 
     function getMetrics(sym, idx) {
       const bar = dataset.bars[idx];
-      const ltp = bar.p[sym];
+      let ltp = bar.p[sym];
+      if (!ltp) {
+        for (let k = idx - 1; k >= 0; k--) {
+          if (dataset.bars[k].p[sym]) { ltp = dataset.bars[k].p[sym]; break; }
+        }
+      }
+      if (!ltp) {
+        for (let k = idx + 1; k < Math.min(dataset.bars.length, idx + 50); k++) {
+          if (dataset.bars[k].p[sym]) { ltp = dataset.bars[k].p[sym]; break; }
+        }
+      }
       const nsei = bar.nsei;
       if (!ltp || !nsei) return null;
 
