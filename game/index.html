@@ -79,8 +79,9 @@
     <!-- Signal Pause Alert Banner -->
     <div id="signalBanner" class="hidden card p-3 border-amber-500/50 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2">
       <div class="text-xs text-amber-200 font-semibold" id="signalText">⚡ Spread Signal Triggered!</div>
-      <div class="flex items-center gap-2">
-        <button onclick="swapAllSignals()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">⚡ Swap All & Resume</button>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="singleSignalTargetSel" class="hidden bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-xs text-emerald-300 font-mono"></select>
+        <button id="signalSwapBtn" onclick="swapSignalAction()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">⚡ Swap All & Resume</button>
         <button onclick="dismissSignalAndPlay()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Skip & Resume</button>
       </div>
     </div>
@@ -700,23 +701,43 @@
       render();
     }
 
+    let lastTriggered = [];
+
     function checkSignals() {
       if (!pauseOnSignal) return false;
       const triggered = [];
       ETFS.forEach(s => {
-        if (holdings[s].units <= 0) return;
+        if (!holdings[s] || holdings[s].units <= 0) return;
         const m = getMetrics(s, barIdx);
         const best = getBestTarget(s);
         if (m && best.sym && (m.premPct - best.prem) >= threshold) {
-          triggered.push({ from: s, to: best.sym, spread: (m.premPct - best.prem).toFixed(2) });
+          triggered.push({ from: s, to: best.sym, spread: (m.premPct - best.prem).toFixed(2), prem: m.premPct });
         }
       });
       if (triggered.length > 0) {
         stopPlay();
         signalActive = true;
+        lastTriggered = triggered;
         document.getElementById('signalBanner').classList.remove('hidden');
-        document.getElementById('signalText').textContent =
-          `⚡ Signal (${threshold}%+): ` + triggered.map(t => `${t.from} → ${t.to} (+${t.spread}%)`).join(' | ');
+        const sel = document.getElementById('singleSignalTargetSel');
+        const btn = document.getElementById('signalSwapBtn');
+        if (triggered.length === 1) {
+          const fromSym = triggered[0].from;
+          const mFrom = getMetrics(fromSym, barIdx);
+          const opts = ETFS.filter(o => o !== fromSym).map(o => {
+            const om = getMetrics(o, barIdx);
+            return om ? { sym: o, diff: mFrom.premPct - om.premPct } : null;
+          }).filter(x => x && x.diff > 0).sort((a, b) => b.diff - a.diff);
+          sel.innerHTML = opts.map(x => `<option value="${x.sym}">${x.sym} (+${x.diff.toFixed(2)}%)</option>`).join('');
+          sel.classList.remove('hidden');
+          btn.textContent = '⚡ Swap & Resume';
+          document.getElementById('signalText').textContent = `⚡ Signal (${threshold}%+): ${fromSym} →`;
+        } else {
+          sel.classList.add('hidden');
+          btn.textContent = '⚡ Swap All & Resume';
+          document.getElementById('signalText').textContent =
+            `⚡ Signal (${threshold}%+): ` + triggered.map(t => `${t.from} → ${t.to} (+${t.spread}%)`).join(' | ');
+        }
         return true;
       }
       return false;
@@ -748,15 +769,21 @@
       if (playing) { stopPlay(); togglePlay(); }
     }
 
-    function swapAllSignals() {
-      ETFS.forEach(s => {
-        if (!holdings[s] || holdings[s].units <= 0) return;
-        const m = getMetrics(s, barIdx);
-        const best = getBestTarget(s);
-        if (m && best.sym && (m.premPct - best.prem) >= threshold) {
-          swapEtf(s, best.sym, false);
-        }
-      });
+    function swapSignalAction() {
+      if (lastTriggered.length === 1) {
+        const fromSym = lastTriggered[0].from;
+        const toSym = document.getElementById('singleSignalTargetSel').value;
+        if (toSym) swapEtf(fromSym, toSym, false);
+      } else {
+        ETFS.forEach(s => {
+          if (!holdings[s] || holdings[s].units <= 0) return;
+          const m = getMetrics(s, barIdx);
+          const best = getBestTarget(s);
+          if (m && best.sym && (m.premPct - best.prem) >= threshold) {
+            swapEtf(s, best.sym, false);
+          }
+        });
+      }
       signalActive = false;
       document.getElementById('signalBanner').classList.add('hidden');
       if (!playing) togglePlay();
