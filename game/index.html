@@ -50,7 +50,7 @@
           <option value="80">10x</option>
           <option value="15">Max</option>
         </select>
-        <button onclick="resetAndSaveSession()" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-semibold">↺ Reset & Save</button>
+        <button onclick="openSaveExitModal()" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-semibold">⏹ Stop / Exit</button>
         <div class="ml-auto text-right">
           <div id="curTime" class="text-xs font-mono text-amber-300 font-bold">--</div>
           <div id="barProgress" class="text-[11px] text-slate-400">Bar 0 / 0</div>
@@ -216,6 +216,26 @@
         <button onclick="closeModal('portfolioModal')" class="text-slate-400 hover:text-white text-sm">✕</button>
       </div>
       <div id="portfolioBody" class="text-xs space-y-3 max-h-[70vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Save & Exit Modal -->
+  <div id="saveExitModal" onclick="if(event.target===this) closeModal('saveExitModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+    <div class="card w-full max-w-sm p-5 space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+        <h3 class="text-base font-bold text-amber-400">⏹ Stop & Save Simulation?</h3>
+        <button onclick="closeModal('saveExitModal')" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Session Name (Optional)</label>
+          <input id="sessionNameInput" type="text" placeholder="Auto-generated if blank" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        </div>
+        <div class="flex gap-2">
+          <button onclick="confirmExit(false)" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Skip</button>
+          <button onclick="confirmExit(true)" class="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold">Save & Exit</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -711,16 +731,25 @@
       togglePlay();
     }
 
-    function resetAndSaveSession() {
+    function openSaveExitModal() {
       stopPlay();
-      if (swaps.length > 0) {
+      document.getElementById('sessionNameInput').value = '';
+      document.getElementById('saveExitModal').classList.remove('hidden');
+    }
+
+    function confirmExit(save) {
+      closeModal('saveExitModal');
+      if (save) {
+        const rawName = (document.getElementById('sessionNameInput').value || '').trim();
+        const defName = `Run ${tf} (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`;
         const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
         hist.unshift({
           id: Date.now(),
+          name: rawName || defName,
           savedAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
           tf, mode, threshold,
           swapsCount: swaps.length,
-          finalNiftyUnits: +(totalPortfolioValue() / dataset.bars[barIdx].nsei).toFixed(4),
+          finalNiftyUnits: dataset && dataset.bars[barIdx] ? +(totalPortfolioValue() / dataset.bars[barIdx].nsei).toFixed(4) : 0,
           swaps
         });
         localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 30)));
@@ -857,7 +886,7 @@
       document.getElementById('historyBody').innerHTML = hist.length === 0
         ? '<div class="text-slate-500">No saved sessions yet. Click "Reset & Save" after playing to save a session.</div>'
         : hist.map(h => `<div class="p-3 rounded-lg bg-slate-900 flex justify-between items-center">
-            <div><b class="text-white">${h.savedAt}</b> • ${h.tf} / ${h.mode} • Thresh ${h.threshold}%</div>
+            <div><b class="text-white">${h.name || h.savedAt}</b><div class="text-[11px] text-slate-400">${h.savedAt} • ${h.tf} / ${h.mode} • Thresh ${h.threshold}%</div></div>
             <div class="font-mono text-cyan-400">${h.swapsCount} swaps • SI: ${h.finalNiftyUnits}</div>
           </div>`).join('');
     }
