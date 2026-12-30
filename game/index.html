@@ -412,13 +412,14 @@
       barIdx = 0;
       initEmptyHoldings();
 
-      // Set date input bounds
+      // Set date input bounds (preserve user-selected date if within range)
       const firstD = dataset.bars[0].t.slice(0, 10);
       const lastD = dataset.bars[dataset.bars.length - 1].t.slice(0, 10);
       const di = document.getElementById('startDateInput');
+      const prevVal = di.value;
       di.min = firstD;
       di.max = lastD;
-      di.value = firstD;
+      di.value = (prevVal && prevVal >= firstD && prevVal <= lastD) ? prevVal : firstD;
 
       render();
     }
