@@ -43,7 +43,6 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="card p-3.5 lg:col-span-5 flex flex-wrap items-center gap-2">
         <button id="playBtn" onclick="togglePlay()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs">▶ Play</button>
-        <button onclick="stepBar(1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">+1 Bar</button>
         <select id="speedSel" onchange="updateSpeed()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs">
           <option value="800">1x</option>
           <option value="300" selected>3x</option>
@@ -63,8 +62,8 @@
           <div class="text-sm font-bold text-white"><span id="nseiVal">--</span> <span id="atrVal" class="text-[11px] text-amber-400 font-mono">ATR --</span></div>
         </div>
         <div>
-          <div class="text-[11px] text-slate-400">Portfolio Value</div>
-          <div id="portVal" class="text-sm font-bold text-emerald-400">₹0</div>
+          <div class="text-[11px] text-slate-400">Portfolio & Cash</div>
+          <div class="text-sm font-bold text-emerald-400"><span id="portVal">₹0</span> <span id="cashVal" class="text-[11px] text-slate-400 font-mono">(Cash ₹0)</span></div>
         </div>
         <div>
           <div class="text-[11px] text-slate-400">Nifty Units (SI)</div>
@@ -266,6 +265,7 @@
 
     // Holdings per ETF: { units, entryPrice, entryDate, entrySpread, entryNsei, lastSwapBar }
     let holdings = {};
+    let cashBalance = 0;
     let startNiftyUnits = 0;
     let swaps = [];
     let bundleSet = new Set();
@@ -282,6 +282,7 @@
       ETFS.forEach(s => {
         holdings[s] = { units: 0, entryPrice: 0, entryDate: '', entrySpread: 0, entryNsei: 0, lastSwapBar: barIdx };
       });
+      cashBalance = 0;
       bundleSet.clear();
       swaps = [];
       startNiftyUnits = 0;
@@ -501,15 +502,18 @@
     }
 
     function totalPortfolioValue() {
-      if (!dataset) return 0;
+      if (!dataset) return cashBalance;
       const bar = dataset.bars[barIdx];
-      return ETFS.reduce((sum, s) => sum + (holdings[s].units * (bar.p[s] || 0)), 0);
+      return cashBalance + ETFS.reduce((sum, s) => sum + ((holdings[s] ? holdings[s].units : 0) * (bar.p[s] || 0)), 0);
     }
 
     function investAmount(sym, amt) {
       const m = getMetrics(sym, barIdx);
       if (!m || amt <= 0) return;
-      const units = amt / m.ltp;
+      const units = Math.floor(amt / m.ltp);
+      const used = units * m.ltp;
+      cashBalance += (amt - used);
+      if (units <= 0) { render(); return; }
       holdings[sym] = {
         units,
         entryPrice: m.ltp,
@@ -539,7 +543,8 @@
       if (!mFrom || !mTo) return;
 
       const val = h.units * mFrom.ltp;
-      const newUnits = val / mTo.ltp;
+      const newUnits = Math.floor(val / mTo.ltp);
+      cashBalance += (val - (newUnits * mTo.ltp));
       const idleBars = barIdx - h.lastSwapBar;
       const atr = calcATR(barIdx);
 
@@ -779,6 +784,7 @@
       document.getElementById('nseiVal').textContent = bar.nsei.toFixed(2);
       document.getElementById('atrVal').textContent = `ATR ${atr.toFixed(2)}`;
       document.getElementById('portVal').textContent = '₹' + Math.round(pv).toLocaleString('en-IN');
+      document.getElementById('cashVal').textContent = `(Cash ₹${Math.round(cashBalance).toLocaleString('en-IN')})`;
       document.getElementById('niftyUnits').textContent = nu.toFixed(4);
       document.getElementById('unitGain').textContent = (gain >= 0 ? '+' : '') + gain.toFixed(4);
       document.getElementById('unitGain').className = 'text-sm font-bold ' + (gain >= 0 ? 'text-emerald-400' : 'text-rose-400');
@@ -805,7 +811,7 @@
             <!-- Left: Name & Qty -->
             <div class="col-span-4 min-w-0">
               <div class="font-bold text-sm text-white truncate">${s}</div>
-              <div class="text-[11px] text-slate-400 font-mono">${h.units > 0 ? `${h.units.toFixed(2)} units` : (m ? `₹${m.ltp.toFixed(2)}` : '--')}</div>
+              <div class="text-[11px] text-slate-400 font-mono">${h.units > 0 ? `${h.units} units` : (m ? `₹${m.ltp.toFixed(2)}` : '--')}</div>
             </div>
 
             <!-- Center: iNAV Spread & Max Spread -->
@@ -821,10 +827,7 @@
                   <div class="text-sm font-bold ${val >= invested ? 'text-emerald-400' : 'text-rose-400'}">₹${Math.round(val).toLocaleString('en-IN')}</div>
                   <div class="text-[11px] text-slate-400">(₹${Math.round(invested).toLocaleString('en-IN')})</div>
                 ` : `
-                  <div class="inline-flex items-center gap-1">
-                    <input id="amt-${s}" type="number" placeholder="₹" class="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-[11px] text-white" />
-                    <button onclick="investAmount('${s}', parseFloat(document.getElementById('amt-${s}').value)||0)" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">Buy</button>
-                  </div>
+                  <span class="text-xs text-slate-500">—</span>
                 `}
               </div>
               <button onclick="toggleExpandEtf('${s}')" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] flex items-center justify-center shrink-0">${isExpanded ? '▴' : '▾'}</button>
