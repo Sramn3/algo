@@ -241,10 +241,13 @@
   </div>
 
   <!-- Session Result Popup -->
-  <div id="sessionResultModal" onclick="if(event.target===this) closeModal('sessionResultModal')" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+  <div id="sessionResultModal" onclick="if(event.target===this) closeModal('sessionResultModal')" class="hidden fixed inset-0 z-[60] modal-bg flex items-center justify-center p-4">
     <div class="card w-full max-w-md p-5 space-y-3">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-        <h3 class="text-base font-bold text-amber-400" id="resModalTitle">Session Result</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('sessionResultModal')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">← Back</button>
+          <h3 class="text-base font-bold text-amber-400" id="resModalTitle">Session Result</h3>
+        </div>
         <button onclick="closeModal('sessionResultModal')" class="text-slate-400 hover:text-white text-sm">✕</button>
       </div>
       <div id="resModalBody" class="text-xs space-y-2.5"></div>
