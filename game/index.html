@@ -515,8 +515,12 @@
 
     function totalPortfolioValue() {
       if (!dataset) return cashBalance;
-      const bar = dataset.bars[barIdx];
-      return cashBalance + ETFS.reduce((sum, s) => sum + ((holdings[s] ? holdings[s].units : 0) * (bar.p[s] || 0)), 0);
+      return cashBalance + ETFS.reduce((sum, s) => {
+        const u = holdings[s] ? holdings[s].units : 0;
+        if (u <= 0) return sum;
+        const m = getMetrics(s, barIdx);
+        return sum + (u * (m ? m.ltp : 0));
+      }, 0);
     }
 
     function investAmount(sym, amt) {
