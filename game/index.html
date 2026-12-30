@@ -890,14 +890,14 @@
       }
       body.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
-          <label class="flex items-center gap-1.5 cursor-pointer text-cyan-300 font-semibold">
-            <input id="histSelectAllChk" type="checkbox" checked onchange="toggleAllHistory()" class="rounded accent-cyan-400" />
-            <span>Select All</span>
-          </label>
-          <div class="flex gap-1.5">
-            <button onclick="exportSelectedHistory('md')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 font-semibold">⬇ .md</button>
-            <button onclick="clearAllHistory()" class="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-xs text-rose-300 font-semibold">🗑 Clear All</button>
+          <div class="flex items-center gap-2.5">
+            <label class="flex items-center gap-1.5 cursor-pointer text-cyan-300 font-semibold">
+              <input id="histSelectAllChk" type="checkbox" checked onchange="toggleAllHistory()" class="rounded accent-cyan-400" />
+              <span>Select All</span>
+            </label>
+            <button onclick="clearAllHistory()" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-[11px] text-rose-300 font-semibold">🗑 Clear All</button>
           </div>
+          <button onclick="exportSelectedHistory('md')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 font-semibold">⬇ .md</button>
         </div>
         <div class="space-y-2">
           ${hist.map(h => `<div class="p-2.5 rounded-lg bg-slate-900 flex justify-between items-center gap-2">
