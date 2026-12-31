@@ -169,6 +169,11 @@
           <label for="emptyTargetOnlyChk" class="text-slate-300">Swap only to Empty ETF (0 units — prevent merging)</label>
         </div>
 
+        <div class="flex items-center gap-2">
+          <input id="splitSwapChk" type="checkbox" class="rounded accent-cyan-400" />
+          <label for="splitSwapChk" class="text-slate-300">50/50 Split Swap (if 2nd target ≥ half threshold)</label>
+        </div>
+
         <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
           <div class="text-slate-400 font-semibold">Entry Mode</div>
           <label class="flex items-center gap-2 cursor-pointer text-slate-200">
@@ -596,6 +601,19 @@
       render();
     }
 
+    function getTop2Targets(excludeSym) {
+      const emptyOnly = document.getElementById('emptyTargetOnlyChk') && document.getElementById('emptyTargetOnlyChk').checked;
+      const list = [];
+      ETFS.forEach(s => {
+        if (s === excludeSym) return;
+        if (emptyOnly && holdings[s] && holdings[s].units > 0) return;
+        const m = getMetrics(s, barIdx);
+        if (m) list.push({ sym: s, prem: m.premPct });
+      });
+      list.sort((a, b) => a.prem - b.prem);
+      return list.slice(0, 2);
+    }
+
     function swapEtf(fromSym, toSym, autoResume = false) {
       const h = holdings[fromSym];
       if (!h || h.units <= 0 || !toSym || fromSym === toSym) return;
@@ -603,6 +621,46 @@
       const mFrom = getMetrics(fromSym, barIdx);
       const mTo = getMetrics(toSym, barIdx);
       if (!mFrom || !mTo) return;
+
+      const splitOn = document.getElementById('splitSwapChk') && document.getElementById('splitSwapChk').checked;
+      const top2 = splitOn ? getTop2Targets(fromSym) : [];
+      const second = top2.length === 2 && top2[1].sym !== toSym && (mFrom.premPct - top2[1].prem) >= (threshold / 2) ? top2[1] : null;
+
+      if (second && h.units >= 2) {
+        const u1 = Math.floor(h.units / 2);
+        const u2 = h.units - u1;
+        const idleBars = barIdx - h.lastSwapBar;
+        const atr = calcATR(barIdx);
+        holdings[fromSym].units = 0;
+
+        [[toSym, u1, mTo], [second.sym, u2, getMetrics(second.sym, barIdx)]].forEach(([tSym, uPart, mPart]) => {
+          if (!mPart || uPart <= 0) return;
+          const val = uPart * mFrom.ltp;
+          totalBrokerage += val * 0.001;
+          let newUnits = Math.floor(val / mPart.ltp);
+          let leftover = val - (newUnits * mPart.ltp);
+          const neededForExtra = mPart.ltp - leftover;
+          if (cashBalance >= neededForExtra && neededForExtra > 0) { newUnits += 1; cashBalance -= neededForExtra; }
+          else { cashBalance += leftover; }
+          holdings[tSym].units += newUnits;
+          holdings[tSym].entryPrice = mPart.ltp;
+          holdings[tSym].entryDate = bar.t;
+          holdings[tSym].entrySpread = mPart.premPct;
+          holdings[tSym].entryNsei = bar.nsei;
+          holdings[tSym].lastSwapBar = barIdx;
+          swaps.push({
+            num: swaps.length + 1, time: bar.t, from: fromSym, to: tSym,
+            spreadPct: +(mFrom.premPct - mPart.premPct).toFixed(3), value: +val.toFixed(2),
+            nsei: bar.nsei, atr: +atr.toFixed(2), idleBars,
+            niftyUnits: +(totalPortfolioValue() / bar.nsei).toFixed(4)
+          });
+        });
+        signalActive = false;
+        document.getElementById('signalBanner').classList.add('hidden');
+        render();
+        if (autoResume && !playing) togglePlay();
+        return;
+      }
 
       const val = h.units * mFrom.ltp;
       totalBrokerage += val * 0.001; // 0.1% brokerage/STT
