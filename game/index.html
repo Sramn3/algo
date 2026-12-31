@@ -195,6 +195,10 @@
             </label>
             <input id="bulkAmtInput" type="number" value="100000" step="10000" class="hidden w-28 bg-slate-950 border border-emerald-500/40 rounded px-2 py-1 text-right text-xs text-amber-300 font-bold" />
           </div>
+          <label id="investAllWrap" class="hidden flex items-center gap-2 cursor-pointer text-amber-300 text-[11px] pl-5">
+            <input id="investAllChk" type="checkbox" class="rounded accent-amber-400" />
+            <span>Invest in ALL ETFs (include Premium)</span>
+          </label>
         </div>
 
         <div class="pt-2 border-t border-slate-800">
@@ -793,10 +797,13 @@
     function onEntryModeChange() {
       const radio = document.querySelector('input[name="entryModeRadio"]:checked');
       const amtBox = document.getElementById('bulkAmtInput');
+      const allWrap = document.getElementById('investAllWrap');
       if (radio && radio.value === 'selected') {
         amtBox.classList.remove('hidden');
+        allWrap.classList.remove('hidden');
       } else {
         amtBox.classList.add('hidden');
+        allWrap.classList.add('hidden');
       }
     }
 
@@ -814,13 +821,18 @@
         const radio = document.querySelector('input[name="entryModeRadio"]:checked');
         if (radio && radio.value === 'selected' && dataset && dataset.bars && dataset.bars[barIdx]) {
           const amt = parseFloat(document.getElementById('bulkAmtInput').value) || 100000;
-          const scored = ETFS.map(s => {
-            const m = getMetrics(s, barIdx);
-            return m ? { sym: s, prem: m.premPct } : null;
-          }).filter(Boolean).sort((a, b) => a.prem - b.prem);
-          const discounted = scored.filter(x => x.prem < 0);
-          const targets = discounted.length > 0 ? discounted : scored.slice(0, Math.ceil(scored.length / 2));
-          targets.forEach(x => investAmount(x.sym, amt));
+          const investAll = document.getElementById('investAllChk') && document.getElementById('investAllChk').checked;
+          if (investAll) {
+            ETFS.forEach(s => investAmount(s, amt));
+          } else {
+            const scored = ETFS.map(s => {
+              const m = getMetrics(s, barIdx);
+              return m ? { sym: s, prem: m.premPct } : null;
+            }).filter(Boolean).sort((a, b) => a.prem - b.prem);
+            const discounted = scored.filter(x => x.prem < 0);
+            const targets = discounted.length > 0 ? discounted : scored.slice(0, Math.ceil(scored.length / 2));
+            targets.forEach(x => investAmount(x.sym, amt));
+          }
           const nsei = dataset.bars[barIdx].nsei;
           if (nsei) startNiftyUnits = totalPortfolioValue() / nsei;
         }
