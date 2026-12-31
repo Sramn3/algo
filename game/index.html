@@ -132,6 +132,14 @@
       <!-- Step 1 -->
       <div id="settingsStep1" class="space-y-3 text-xs">
         <div>
+          <label class="block text-slate-400 mb-1">Asset Category</label>
+          <div class="flex gap-2">
+            <button onclick="setAsset('nifty50')" id="asset-nifty50" class="pill active">Nifty 50</button>
+            <button onclick="setAsset('gold')" id="asset-gold" class="pill">Gold (EG_)</button>
+          </div>
+        </div>
+
+        <div>
           <label class="block text-slate-400 mb-1">Timeframe</label>
           <div class="flex gap-2">
             <button onclick="setTimeframe('5m')" id="tf-5m" class="pill active">5m (60d)</button>
@@ -285,6 +293,7 @@
     const HIST_KEY = 'aazhian_nifty50_game_history_v1';
 
     let dataset = null;
+    let asset = 'nifty50';
     let tf = '5m';
     let mode = 'inav';
     let barIdx = 0;
@@ -375,6 +384,8 @@
       document.getElementById('cacheStatus').textContent = 'Cache cleared — using GitHub data';
       loadDataset(tf);
     }
+
+    function setTimeframe(newTf) {
     function editVaultCreds() {
       const curUrl = localStorage.getItem('aazhian_vault_url') || '';
       const curTok = localStorage.getItem('aazhian_vault_token') || '';
@@ -399,15 +410,17 @@
         localStorage.setItem('aazhian_vault_token', token);
       }
 
-      statusEl.textContent = `Syncing ${tf} from Vault...`;
+      const prefix = asset === 'gold' ? 'EG_' : 'EN_';
+      const benchSym = asset === 'gold' ? 'EG_GOLDBEES' : 'IX_NIFTY50';
+      statusEl.textContent = `Syncing ${asset} ${tf} from Vault...`;
       try {
         const catRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'catalog', token: token.trim() }) }).then(r => r.json());
         const catalogObj = catRes.catalog || (catRes.folders ? catRes : null);
         if (!catalogObj || !catalogObj.folders) throw new Error(catRes.error || JSON.stringify(catRes).slice(0, 100));
         const enSyms = [...new Set((catalogObj.folders.ETF || [])
-          .filter(f => f.file.startsWith('EN_') && !f.file.includes('_INAV_') && f.file.endsWith(`_${tf}.json`))
+          .filter(f => f.file.startsWith(prefix) && !f.file.includes('_INAV_') && f.file.endsWith(`_${tf}.json`))
           .map(f => f.file.split('_').slice(0, -3).join('_')))];
-        const idxRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'data', token: token.trim(), symbol: 'IX_NIFTY50', tf, limit: 5000 }) }).then(r => r.json());
+        const idxRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'data', token: token.trim(), symbol: benchSym, tf, limit: 5000 }) }).then(r => r.json());
         const map = new Map();
         (idxRes.candles || []).forEach(c => {
           const t = (c.datetime || c.date).slice(0, 16);
@@ -436,8 +449,8 @@
         }
         const bars = Array.from(map.values()).filter(b => Object.keys(b.p).length > 0).sort((a, b) => a.t.localeCompare(b.t));
         const synced = { tf, syms: symsClean, bars, navs: dataset ? dataset.navs : {} };
-        await idbSet(`nifty50_${tf}`, synced);
-        statusEl.textContent = `Synced ${symsClean.length} ETFs (${bars.length} bars) to Phone!`;
+        await idbSet(`${asset}_${tf}`, synced);
+        statusEl.textContent = `Synced ${symsClean.length} ${asset} ETFs (${bars.length} bars) to Phone!`;
         loadDataset(tf);
       } catch (e) {
         statusEl.textContent = 'Sync error: ' + e.message;
@@ -449,12 +462,17 @@
       document.querySelectorAll('[id^="tf-"]').forEach(el => el.classList.remove('active'));
       document.getElementById('tf-' + tf).classList.add('active');
       document.getElementById('tfBadge').textContent = tf;
-      const cached = await idbGet(`nifty50_${tf}`);
+      const cached = await idbGet(`${asset}_${tf}`);
       if (cached && cached.bars && cached.bars.length) {
         dataset = cached;
         if (cached.syms && cached.syms.length) ETFS = cached.syms.filter(isLiquidEtf);
         const st = document.getElementById('cacheStatus');
-        if (st) st.textContent = `Loaded from Phone Cache (${cached.syms.length} total, ${ETFS.length} liquid)`;
+        if (st) st.textContent = `Loaded ${asset} from Phone Cache (${cached.syms.length} total, ${ETFS.length} liquid)`;
+      } else if (asset === 'gold') {
+        dataset = { tf, syms: [], bars: [], navs: {} };
+        ETFS = [];
+        const st = document.getElementById('cacheStatus');
+        if (st) st.textContent = 'Gold not synced yet — click Sync to Phone';
       } else {
         const res = await fetch(`./data/nifty50_${tf}.json`);
         dataset = await res.json();
@@ -474,6 +492,21 @@
       di.value = (prevVal && prevVal >= firstD && prevVal <= lastD) ? prevVal : firstD;
 
       render();
+    }
+
+    function setAsset(newAsset) {
+      stopPlay();
+      asset = newAsset;
+      document.querySelectorAll('[id^="asset-"]').forEach(el => el.classList.remove('active'));
+      document.getElementById('asset-' + asset).classList.add('active');
+      const inavBtn = document.getElementById('mode-inav');
+      if (asset === 'gold') {
+        inavBtn.classList.add('opacity-35', 'pointer-events-none');
+        setMode('ltp');
+      } else {
+        inavBtn.classList.remove('opacity-35', 'pointer-events-none');
+      }
+      loadDataset(tf);
     }
 
     function setTimeframe(newTf) {
