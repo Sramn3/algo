@@ -66,7 +66,7 @@
           <div class="text-sm font-bold text-emerald-400"><span id="portVal">₹0</span> <span id="cashVal" class="text-[11px] text-slate-400 font-mono">(Cash ₹0)</span></div>
         </div>
         <div>
-          <div class="text-[11px] text-slate-400">Nifty Units (SI)</div>
+          <div id="siLabel" class="text-[11px] text-slate-400">Nifty Units (SI)</div>
           <div id="niftyUnits" class="text-sm font-bold text-cyan-400">0.0000</div>
         </div>
         <div>
@@ -600,6 +600,25 @@
       return { sym: best, prem: bestPrem };
     }
 
+    function getSIValue(pv, nsei) {
+      if (!nsei) return 0;
+      return asset === 'gold' ? (pv / (nsei * 100)) : (pv / nsei);
+    }
+
+    function formatSI(val, showSign = false) {
+      const sign = showSign ? (val >= 0 ? '+' : '-') : (val < 0 ? '-' : '');
+      const abs = Math.abs(val);
+      if (asset === 'gold') {
+        if (abs >= 1000) {
+          const kg = Math.floor(abs / 1000);
+          const remG = (abs % 1000).toFixed(2);
+          return `${sign}${kg} kg ${remG} g`;
+        }
+        return `${sign}${abs.toFixed(2)} g`;
+      }
+      return `${sign}${abs.toFixed(4)}`;
+    }
+
     function totalPortfolioValue() {
       if (!dataset) return cashBalance;
       return cashBalance + ETFS.reduce((sum, s) => {
@@ -1027,17 +1046,18 @@
       const bar = dataset.bars[barIdx];
       const atr = calcATR(barIdx);
       const pv = totalPortfolioValue();
-      const nu = bar.nsei ? pv / bar.nsei : 0;
+      const nu = getSIValue(pv, bar.nsei);
       const gain = startNiftyUnits ? (nu - startNiftyUnits) : 0;
 
+      document.getElementById('siLabel').textContent = asset === 'gold' ? 'Gold SI (g / kg)' : 'Nifty Units (SI)';
       document.getElementById('curTime').textContent = bar.t;
       document.getElementById('barProgress').textContent = `Bar ${barIdx + 1} / ${dataset.bars.length}`;
       document.getElementById('nseiVal').textContent = bar.nsei.toFixed(2);
       document.getElementById('atrVal').textContent = `ATR ${atr.toFixed(2)}`;
       document.getElementById('portVal').textContent = '₹' + Math.round(pv).toLocaleString('en-IN');
       document.getElementById('cashVal').textContent = `(Cash ₹${Math.round(cashBalance).toLocaleString('en-IN')})`;
-      document.getElementById('niftyUnits').textContent = nu.toFixed(4);
-      document.getElementById('unitGain').textContent = (gain >= 0 ? '+' : '') + gain.toFixed(4);
+      document.getElementById('niftyUnits').textContent = formatSI(nu, false);
+      document.getElementById('unitGain').textContent = formatSI(gain, true);
       document.getElementById('unitGain').className = 'text-sm font-bold ' + (gain >= 0 ? 'text-emerald-400' : 'text-rose-400');
 
       const tbody = document.getElementById('etfTable');
