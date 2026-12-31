@@ -58,7 +58,7 @@
 
       <div class="card p-3.5 lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
         <div>
-          <div class="text-[11px] text-slate-400">^NSEI & ATR(14)</div>
+          <div id="benchLabel" class="text-[11px] text-slate-400">^NSEI & ATR(14)</div>
           <div class="text-sm font-bold text-white"><span id="nseiVal">--</span> <span id="atrVal" class="text-[11px] text-amber-400 font-mono">ATR --</span></div>
         </div>
         <div>
@@ -1049,6 +1049,7 @@
       const nu = getSIValue(pv, bar.nsei);
       const gain = startNiftyUnits ? (nu - startNiftyUnits) : 0;
 
+      document.getElementById('benchLabel').textContent = asset === 'gold' ? 'GOLDBEES & ATR(14)' : '^NSEI & ATR(14)';
       document.getElementById('siLabel').textContent = asset === 'gold' ? 'Gold SI (g / kg)' : 'Nifty Units (SI)';
       document.getElementById('curTime').textContent = bar.t;
       document.getElementById('barProgress').textContent = `Bar ${barIdx + 1} / ${dataset.bars.length}`;
