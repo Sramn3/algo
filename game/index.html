@@ -212,6 +212,10 @@
         <button onclick="closeModal('etfsModal')" class="text-slate-400 hover:text-white text-sm">✕</button>
       </div>
       <div class="space-y-2 text-xs">
+        <div class="flex gap-2 pb-1">
+          <button type="button" onclick="setAsset('nifty50')" id="etf-asset-nifty50" class="pill active flex-1">Nifty 50 (EN_)</button>
+          <button type="button" onclick="setAsset('gold')" id="etf-asset-gold" class="pill flex-1">Gold (EG_)</button>
+        </div>
         <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
           <div class="text-slate-300 font-semibold">📱 Phone Cache (IndexedDB)</div>
           <div class="flex flex-wrap gap-2">
@@ -493,11 +497,12 @@
       render();
     }
 
-    function setAsset(newAsset) {
+    async function setAsset(newAsset) {
       stopPlay();
       asset = newAsset;
-      document.querySelectorAll('[id^="asset-"]').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('[id^="asset-"], [id^="etf-asset-"]').forEach(el => el.classList.remove('active'));
       document.getElementById('asset-' + asset).classList.add('active');
+      document.getElementById('etf-asset-' + asset).classList.add('active');
       const inavBtn = document.getElementById('mode-inav');
       if (asset === 'gold') {
         inavBtn.classList.add('opacity-35', 'pointer-events-none');
@@ -505,7 +510,8 @@
       } else {
         inavBtn.classList.remove('opacity-35', 'pointer-events-none');
       }
-      loadDataset(tf);
+      await loadDataset(tf);
+      renderEtfSelectList();
     }
 
     function setTimeframe(newTf) {
