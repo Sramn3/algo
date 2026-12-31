@@ -1141,7 +1141,10 @@
           (h.swaps || []).forEach(s => lines.push(`| ${s.num} | ${s.time} | ${s.from} | ${s.to} | ${s.spreadPct}% | ${s.value} | ${s.atr} | ${s.idleBars} | ${s.niftyUnits} |`));
           lines.push('');
         });
-        downloadFile(`nifty50_history_${Date.now()}.md`, lines.join('\n'), 'text/markdown');
+        const fileName = hist.length === 1
+          ? `${String(hist[0].name || hist[0].savedAt).replace(/[^a-zA-Z0-9_-]+/g, '_')}.md`
+          : `nifty50_history_${Date.now()}.md`;
+        downloadFile(fileName, lines.join('\n'), 'text/markdown');
       } else {
         const lines = ['session,tf,mode,num,time,from,to,spread_pct,value,nsei,atr,idle_bars,nifty_units'];
         hist.forEach(h => {
