@@ -651,7 +651,7 @@
         lastSwapBar: barIdx
       };
       if (startNiftyUnits === 0) {
-        startNiftyUnits = totalPortfolioValue() / dataset.bars[barIdx].nsei;
+        startNiftyUnits = getSIValue(totalPortfolioValue(), dataset.bars[barIdx].nsei);
       }
       render();
     }
@@ -853,7 +853,7 @@
             targets.forEach(x => investAmount(x.sym, amt));
           }
           const nsei = dataset.bars[barIdx].nsei;
-          if (nsei) startNiftyUnits = totalPortfolioValue() / nsei;
+          if (nsei) startNiftyUnits = getSIValue(totalPortfolioValue(), nsei);
         }
         render();
       } catch (e) { console.error(e); }
@@ -1019,8 +1019,8 @@
         const defName = `Run ${tf} (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`;
         const nsei = dataset && dataset.bars[barIdx] ? dataset.bars[barIdx].nsei : 1;
         const pv = totalPortfolioValue();
-        const finalSI = +(pv / nsei).toFixed(4);
-        const netSI = +((pv - totalBrokerage) / nsei).toFixed(4);
+        const finalSI = +getSIValue(pv, nsei).toFixed(4);
+        const netSI = +getSIValue(pv - totalBrokerage, nsei).toFixed(4);
         const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
         hist.unshift({
           id: Date.now(),
