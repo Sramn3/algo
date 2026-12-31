@@ -165,8 +165,8 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <input id="emptyTargetOnlyChk" type="checkbox" class="rounded accent-emerald-400" />
-          <label for="emptyTargetOnlyChk" class="text-slate-300">Swap only to Empty ETF (0 units — prevent merging)</label>
+          <input id="confirm2BarChk" type="checkbox" class="rounded accent-emerald-400" />
+          <label for="confirm2BarChk" class="text-slate-300">2-Bar Confirmation (filter 1-bar spikes)</label>
         </div>
 
         <div class="flex items-center gap-2">
@@ -829,16 +829,23 @@
     }
 
     let lastTriggered = [];
+    let sigStreak = {};
 
     function checkSignals() {
       if (!pauseOnSignal) return false;
+      const need2Bar = document.getElementById('confirm2BarChk') && document.getElementById('confirm2BarChk').checked;
       const triggered = [];
       ETFS.forEach(s => {
-        if (!holdings[s] || holdings[s].units <= 0) return;
+        if (!holdings[s] || holdings[s].units <= 0) { sigStreak[s] = 0; return; }
         const m = getMetrics(s, barIdx);
         const best = getBestTarget(s);
         if (m && best.sym && (m.premPct - best.prem) >= threshold) {
-          triggered.push({ from: s, to: best.sym, spread: (m.premPct - best.prem).toFixed(2), prem: m.premPct });
+          sigStreak[s] = (sigStreak[s] || 0) + 1;
+          if (!need2Bar || sigStreak[s] >= 2) {
+            triggered.push({ from: s, to: best.sym, spread: (m.premPct - best.prem).toFixed(2), prem: m.premPct });
+          }
+        } else {
+          sigStreak[s] = 0;
         }
       });
       if (triggered.length > 0) {
