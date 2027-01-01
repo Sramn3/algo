@@ -212,6 +212,13 @@
             <input id="spilloverChk" type="checkbox" class="rounded accent-emerald-400" />
             <span>Spillover to 2nd % if Disc cap full</span>
           </label>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <label class="flex items-center gap-2 cursor-pointer text-slate-300 text-[11px]">
+              <input id="maxHoldChk" type="checkbox" class="rounded accent-violet-400" />
+              <span>Max Hold Cap (× Avg ETF)</span>
+            </label>
+            <input id="maxHoldMultInput" type="number" step="0.5" min="1" value="2.0" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-right text-xs text-violet-300 font-mono" />
+          </div>
         </div>
 
         <div class="pt-2 border-t border-slate-800">
@@ -602,12 +609,23 @@
       return { ltp, fair, premPct };
     }
 
+    function isUnderMaxHold(sym) {
+      const on = document.getElementById('maxHoldChk') && document.getElementById('maxHoldChk').checked;
+      if (!on || !ETFS.length) return true;
+      const mult = parseFloat((document.getElementById('maxHoldMultInput') || {}).value) || 2.0;
+      const avg = totalPortfolioValue() / ETFS.length;
+      const m = getMetrics(sym, barIdx);
+      const val = (holdings[sym] && m) ? (holdings[sym].units * m.ltp) : 0;
+      return val < (avg * mult);
+    }
+
     function getBestTarget(excludeSym) {
       const emptyOnly = document.getElementById('emptyTargetOnlyChk') && document.getElementById('emptyTargetOnlyChk').checked;
       let best = null, bestPrem = Infinity;
       ETFS.forEach(s => {
         if (s === excludeSym) return;
         if (emptyOnly && holdings[s] && holdings[s].units > 0) return;
+        if (!isUnderMaxHold(s)) return;
         const m = getMetrics(s, barIdx);
         if (m && m.premPct < bestPrem) { bestPrem = m.premPct; best = s; }
       });
@@ -925,7 +943,7 @@
           const spillover = document.getElementById('spilloverChk') && document.getElementById('spilloverChk').checked;
           const minSpill = spillover ? (parseFloat((document.getElementById('split2ndThreshInput') || {}).value) || threshold) : threshold;
           list.forEach(t => {
-            const cands = ETFS.filter(o => o !== t.from).map(o => {
+            const cands = ETFS.filter(o => o !== t.from && isUnderMaxHold(o)).map(o => {
               const om = getMetrics(o, barIdx);
               return om ? { sym: o, prem: om.premPct } : null;
             }).filter(x => x && (t.prem - x.prem) >= minSpill).sort((a, b) => a.prem - b.prem);
