@@ -136,6 +136,7 @@
           <div class="flex gap-2">
             <button onclick="setAsset('nifty50')" id="asset-nifty50" class="pill active">Nifty 50</button>
             <button onclick="setAsset('gold')" id="asset-gold" class="pill">Gold (EG_)</button>
+            <button onclick="setAsset('silver')" id="asset-silver" class="pill">Silver (ES_)</button>
           </div>
         </div>
 
@@ -177,9 +178,12 @@
           <label for="confirm2BarChk" class="text-slate-300">2-Bar Confirmation (filter 1-bar spikes)</label>
         </div>
 
-        <div class="flex items-center gap-2">
-          <input id="splitSwapChk" type="checkbox" class="rounded accent-cyan-400" />
-          <label for="splitSwapChk" class="text-slate-300">50/50 Split Swap (if 2nd target ≥ half threshold)</label>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="flex items-center gap-2 cursor-pointer text-slate-300">
+            <input id="splitSwapChk" type="checkbox" class="rounded accent-cyan-400" />
+            <span>50/50 Split Swap (2nd ≥ %)</span>
+          </label>
+          <input id="split2ndThreshInput" type="number" step="0.05" min="0.05" value="0.25" class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-right text-xs text-cyan-300 font-mono" />
         </div>
 
         <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
@@ -219,6 +223,7 @@
         <div class="flex gap-2 pb-1">
           <button type="button" onclick="setAsset('nifty50')" id="etf-asset-nifty50" class="pill active flex-1">Nifty 50 (EN_)</button>
           <button type="button" onclick="setAsset('gold')" id="etf-asset-gold" class="pill flex-1">Gold (EG_)</button>
+          <button type="button" onclick="setAsset('silver')" id="etf-asset-silver" class="pill flex-1">Silver (ES_)</button>
         </div>
         <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
           <div class="text-slate-300 font-semibold">📱 Phone Cache (IndexedDB)</div>
@@ -417,8 +422,8 @@
         localStorage.setItem('aazhian_vault_token', token);
       }
 
-      const prefix = asset === 'gold' ? 'EG_' : 'EN_';
-      const benchSym = asset === 'gold' ? 'EG_GOLDBEES' : 'IX_NIFTY50';
+      const prefix = asset === 'gold' ? 'EG_' : (asset === 'silver' ? 'ES_' : 'EN_');
+      const benchSym = asset === 'gold' ? 'EG_GOLDBEES' : (asset === 'silver' ? 'ES_SILVERBEES' : 'IX_NIFTY50');
       statusEl.textContent = `Syncing ${asset} ${tf} from Vault...`;
       try {
         const catRes = await fetch(url.trim(), { method: 'POST', body: JSON.stringify({ action: 'catalog', token: token.trim() }) }).then(r => r.json());
@@ -475,11 +480,11 @@
         if (cached.syms && cached.syms.length) ETFS = cached.syms.filter(isLiquidEtf);
         const st = document.getElementById('cacheStatus');
         if (st) st.textContent = `Loaded ${asset} from Phone Cache (${cached.syms.length} total, ${ETFS.length} liquid)`;
-      } else if (asset === 'gold') {
+      } else if (asset === 'gold' || asset === 'silver') {
         dataset = { tf, syms: [], bars: [], navs: {} };
         ETFS = [];
         const st = document.getElementById('cacheStatus');
-        if (st) st.textContent = 'Gold not synced yet — click Sync to Phone';
+        if (st) st.textContent = `${asset} not synced yet — click Sync to Phone`;
       } else {
         const res = await fetch(`./data/nifty50_${tf}.json`);
         dataset = await res.json();
@@ -508,7 +513,7 @@
       document.getElementById('asset-' + asset).classList.add('active');
       document.getElementById('etf-asset-' + asset).classList.add('active');
       const inavBtn = document.getElementById('mode-inav');
-      if (asset === 'gold') {
+      if (asset === 'gold' || asset === 'silver') {
         inavBtn.classList.add('opacity-35', 'pointer-events-none');
         setMode('ltp');
       } else {
@@ -602,13 +607,13 @@
 
     function getSIValue(pv, nsei) {
       if (!nsei) return 0;
-      return asset === 'gold' ? (pv / (nsei * 100)) : (pv / nsei);
+      return (asset === 'gold' || asset === 'silver') ? (pv / (nsei * 100)) : (pv / nsei);
     }
 
     function formatSI(val, showSign = false) {
       const sign = showSign ? (val >= 0 ? '+' : '-') : (val < 0 ? '-' : '');
       const abs = Math.abs(val);
-      if (asset === 'gold') {
+      if (asset === 'gold' || asset === 'silver') {
         if (abs >= 1000) {
           const kg = Math.floor(abs / 1000);
           const remG = (abs % 1000).toFixed(2);
@@ -685,7 +690,8 @@
 
       const splitOn = document.getElementById('splitSwapChk') && document.getElementById('splitSwapChk').checked;
       const top2 = splitOn ? getTop2Targets(fromSym) : [];
-      const second = top2.length === 2 && top2[1].sym !== toSym && (mFrom.premPct - top2[1].prem) >= (threshold / 2) ? top2[1] : null;
+      const split2nd = parseFloat((document.getElementById('split2ndThreshInput') || {}).value) || (threshold / 2);
+      const second = top2.length === 2 && top2[1].sym !== toSym && (mFrom.premPct - top2[1].prem) >= split2nd ? top2[1] : null;
 
       if (second && h.units >= 2) {
         const u1 = Math.floor(h.units / 2);
@@ -1056,8 +1062,8 @@
       const nu = getSIValue(pv, bar.nsei);
       const gain = startNiftyUnits ? (nu - startNiftyUnits) : 0;
 
-      document.getElementById('benchLabel').textContent = asset === 'gold' ? 'GOLDBEES & ATR(14)' : '^NSEI & ATR(14)';
-      document.getElementById('siLabel').textContent = asset === 'gold' ? 'Gold SI (g / kg)' : 'Nifty Units (SI)';
+      document.getElementById('benchLabel').textContent = asset === 'gold' ? 'GOLDBEES & ATR(14)' : (asset === 'silver' ? 'SILVERBEES & ATR(14)' : '^NSEI & ATR(14)');
+      document.getElementById('siLabel').textContent = asset === 'gold' ? 'Gold SI (g / kg)' : (asset === 'silver' ? 'Silver SI (g / kg)' : 'Nifty Units (SI)');
       document.getElementById('curTime').textContent = bar.t;
       document.getElementById('barProgress').textContent = `Bar ${barIdx + 1} / ${dataset.bars.length}`;
       document.getElementById('nseiVal').textContent = bar.nsei.toFixed(2);
