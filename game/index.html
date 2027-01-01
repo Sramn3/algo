@@ -1015,8 +1015,7 @@
     function openSaveExitModal() {
       stopPlay();
       const inp = document.getElementById('sessionNameInput');
-      inp.value = '';
-      inp.placeholder = buildDefaultSessionName();
+      inp.value = buildDefaultSessionName();
       document.getElementById('saveExitModal').classList.remove('hidden');
     }
 
@@ -1222,6 +1221,7 @@
               <div class="font-bold text-white truncate">${h.name || h.savedAt}</div>
               <div class="text-[11px] text-slate-400">${h.savedAt} • ${h.tf} / ${h.mode} • ${h.swapsCount} swaps • SI: <span class="text-cyan-400">${h.finalNiftyUnits}</span></div>
             </div>
+            <button onclick="renameHistoryItem(${h.id})" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs shrink-0">✎</button>
             <button onclick="deleteHistoryItem(${h.id})" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs shrink-0">🗑</button>
           </div>`).join('')}
         </div>`;
@@ -1230,6 +1230,18 @@
     function toggleAllHistory() {
       const checked = document.getElementById('histSelectAllChk').checked;
       document.querySelectorAll('.hist-item-chk').forEach(c => { c.checked = checked; });
+    }
+
+    function renameHistoryItem(id) {
+      const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+      const item = hist.find(h => h.id === id);
+      if (!item) return;
+      const newName = prompt('Rename session:', item.name || item.savedAt);
+      if (newName !== null && newName.trim()) {
+        item.name = newName.trim();
+        localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+        renderHistoryModal();
+      }
     }
 
     function deleteHistoryItem(id) {
