@@ -208,6 +208,10 @@
               <input id="discCapInput" type="number" value="3" min="0" class="w-14 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-right text-xs text-emerald-300 font-mono" />
             </div>
           </div>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-300 text-[11px] pt-1">
+            <input id="spilloverChk" type="checkbox" class="rounded accent-emerald-400" />
+            <span>Spillover to 2nd % if Disc cap full</span>
+          </label>
         </div>
 
         <div class="pt-2 border-t border-slate-800">
@@ -918,11 +922,13 @@
           const discCap = parseInt((document.getElementById('discCapInput') || {}).value, 10) || 0;
           const incomingCount = {};
           const list = premCap > 0 ? triggered.slice(0, premCap) : triggered;
+          const spillover = document.getElementById('spilloverChk') && document.getElementById('spilloverChk').checked;
+          const minSpill = spillover ? (parseFloat((document.getElementById('split2ndThreshInput') || {}).value) || threshold) : threshold;
           list.forEach(t => {
             const cands = ETFS.filter(o => o !== t.from).map(o => {
               const om = getMetrics(o, barIdx);
               return om ? { sym: o, prem: om.premPct } : null;
-            }).filter(x => x && (t.prem - x.prem) >= threshold).sort((a, b) => a.prem - b.prem);
+            }).filter(x => x && (t.prem - x.prem) >= minSpill).sort((a, b) => a.prem - b.prem);
             const pick = cands.find(x => discCap === 0 || (incomingCount[x.sym] || 0) < discCap);
             if (pick) {
               incomingCount[pick.sym] = (incomingCount[pick.sym] || 0) + 1;
