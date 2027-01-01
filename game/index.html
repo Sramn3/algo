@@ -186,23 +186,19 @@
           <input id="split2ndThreshInput" type="number" step="0.05" min="0.05" value="0.25" class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-right text-xs text-cyan-300 font-mono" />
         </div>
 
-        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
-          <div class="text-slate-400 font-semibold">Entry Mode</div>
-          <label class="flex items-center gap-2 cursor-pointer text-slate-200">
-            <input type="radio" name="entryModeRadio" value="fresh" checked onchange="onEntryModeChange()" class="accent-cyan-400" />
-            <span>Fresh Entry (Manual)</span>
-          </label>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="flex items-center gap-2 cursor-pointer text-slate-200">
-              <input type="radio" name="entryModeRadio" value="selected" onchange="onEntryModeChange()" class="accent-emerald-400" />
-              <span>Start with Selected ETFs</span>
-            </label>
-            <input id="bulkAmtInput" type="number" value="100000" step="10000" class="hidden w-28 bg-slate-950 border border-emerald-500/40 rounded px-2 py-1 text-right text-xs text-amber-300 font-bold" />
+        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-300 font-semibold">Initial Capital / ETF (₹)</span>
+            <input id="bulkAmtInput" type="number" value="100000" step="10000" class="w-28 bg-slate-950 border border-emerald-500/40 rounded px-2 py-1 text-right text-xs text-amber-300 font-bold" />
           </div>
-          <label id="investAllWrap" class="hidden flex items-center gap-2 cursor-pointer text-amber-300 text-[11px] pl-5">
-            <input id="investAllChk" type="checkbox" class="rounded accent-amber-400" />
-            <span>Invest in ALL ETFs (include Premium)</span>
-          </label>
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
+            <span class="text-slate-300 font-semibold">Max Swap / Candle (₹ & ±%)</span>
+            <div class="flex items-center gap-1.5">
+              <input id="maxSwapAmtInput" type="number" value="100000" step="10000" class="w-24 bg-slate-950 border border-cyan-500/40 rounded px-2 py-1 text-right text-xs text-cyan-300 font-bold" />
+              <input id="maxSwapTolInput" type="number" value="10" step="1" min="0" max="50" class="w-14 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-right text-xs text-slate-200 font-mono" />
+              <span class="text-[11px] text-slate-400">%</span>
+            </div>
+          </div>
         </div>
 
         <div class="pt-2 border-t border-slate-800">
@@ -688,17 +684,25 @@
       const mTo = getMetrics(toSym, barIdx);
       if (!mFrom || !mTo) return;
 
+      const maxCap = parseFloat((document.getElementById('maxSwapAmtInput') || {}).value) || 0;
+      const maxTol = parseFloat((document.getElementById('maxSwapTolInput') || {}).value) || 10;
+      const totalHeldVal = h.units * mFrom.ltp;
+      let unitsToSell = h.units;
+      if (maxCap > 0 && totalHeldVal > maxCap * (1 + maxTol / 100)) {
+        unitsToSell = Math.min(h.units, Math.max(1, Math.floor(maxCap / mFrom.ltp)));
+      }
+
       const splitOn = document.getElementById('splitSwapChk') && document.getElementById('splitSwapChk').checked;
       const top2 = splitOn ? getTop2Targets(fromSym) : [];
       const split2nd = parseFloat((document.getElementById('split2ndThreshInput') || {}).value) || (threshold / 2);
       const second = top2.length === 2 && top2[1].sym !== toSym && (mFrom.premPct - top2[1].prem) >= split2nd ? top2[1] : null;
 
-      if (second && h.units >= 2) {
-        const u1 = Math.floor(h.units / 2);
-        const u2 = h.units - u1;
+      if (second && unitsToSell >= 2) {
+        const u1 = Math.floor(unitsToSell / 2);
+        const u2 = unitsToSell - u1;
         const idleBars = barIdx - h.lastSwapBar;
         const atr = calcATR(barIdx);
-        holdings[fromSym].units = 0;
+        holdings[fromSym].units -= unitsToSell;
 
         [[toSym, u1, mTo], [second.sym, u2, getMetrics(second.sym, barIdx)]].forEach(([tSym, uPart, mPart]) => {
           if (!mPart || uPart <= 0) return;
@@ -729,7 +733,7 @@
         return;
       }
 
-      const val = h.units * mFrom.ltp;
+      const val = unitsToSell * mFrom.ltp;
       totalBrokerage += val * 0.001; // 0.1% brokerage/STT
       let newUnits = Math.floor(val / mTo.ltp);
       let leftover = val - (newUnits * mTo.ltp);
@@ -744,7 +748,7 @@
       const atr = calcATR(barIdx);
 
       // Move units
-      holdings[fromSym].units = 0;
+      holdings[fromSym].units -= unitsToSell;
       holdings[toSym].units += newUnits;
       holdings[toSym].entryPrice = mTo.ltp;
       holdings[toSym].entryDate = bar.t;
@@ -819,19 +823,6 @@
       renderSettingsEtfList();
     }
 
-    function onEntryModeChange() {
-      const radio = document.querySelector('input[name="entryModeRadio"]:checked');
-      const amtBox = document.getElementById('bulkAmtInput');
-      const allWrap = document.getElementById('investAllWrap');
-      if (radio && radio.value === 'selected') {
-        amtBox.classList.remove('hidden');
-        allWrap.classList.remove('hidden');
-      } else {
-        amtBox.classList.add('hidden');
-        allWrap.classList.add('hidden');
-      }
-    }
-
     function onSettingsDone() {
       closeModal('settingsModal');
       try {
@@ -843,21 +834,9 @@
           barIdx = idx >= 0 ? idx : 0;
         }
         initEmptyHoldings();
-        const radio = document.querySelector('input[name="entryModeRadio"]:checked');
-        if (radio && radio.value === 'selected' && dataset && dataset.bars && dataset.bars[barIdx]) {
+        if (dataset && dataset.bars && dataset.bars[barIdx]) {
           const amt = parseFloat(document.getElementById('bulkAmtInput').value) || 100000;
-          const investAll = document.getElementById('investAllChk') && document.getElementById('investAllChk').checked;
-          if (investAll) {
-            ETFS.forEach(s => investAmount(s, amt));
-          } else {
-            const scored = ETFS.map(s => {
-              const m = getMetrics(s, barIdx);
-              return m ? { sym: s, prem: m.premPct } : null;
-            }).filter(Boolean).sort((a, b) => a.prem - b.prem);
-            const discounted = scored.filter(x => x.prem < 0);
-            const targets = discounted.length > 0 ? discounted : scored.slice(0, Math.ceil(scored.length / 2));
-            targets.forEach(x => investAmount(x.sym, amt));
-          }
+          ETFS.forEach(s => investAmount(s, amt));
           const nsei = dataset.bars[barIdx].nsei;
           if (nsei) startNiftyUnits = getSIValue(totalPortfolioValue(), nsei);
         }
