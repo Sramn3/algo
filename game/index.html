@@ -1018,9 +1018,16 @@
     }
 
     function buildDefaultSessionName() {
-      const twoBar = document.getElementById('confirm2BarChk') && document.getElementById('confirm2BarChk').checked ? '_2bar' : '';
-      const split = document.getElementById('splitSwapChk') && document.getElementById('splitSwapChk').checked ? '_split' : '';
-      return `${asset}_${tf}_${mode}_${threshold}pct${twoBar}${split}`;
+      const aCode = asset === 'gold' ? 'G' : (asset === 'silver' ? 'S' : 'N');
+      const twoBar = document.getElementById('confirm2BarChk') && document.getElementById('confirm2BarChk').checked ? '_2b' : '';
+      const split2nd = (document.getElementById('split2ndThreshInput') || {}).value || '0.25';
+      const split = document.getElementById('splitSwapChk') && document.getElementById('splitSwapChk').checked ? `_sp${split2nd}` : '';
+      const spill = document.getElementById('spilloverChk') && document.getElementById('spilloverChk').checked ? '_sv' : '';
+      const cap = parseInt((document.getElementById('maxSwapAmtInput') || {}).value, 10) || 0;
+      const capTag = cap > 0 ? `_c${Math.round(cap / 1000)}k` : '';
+      const pCap = (document.getElementById('premCapInput') || {}).value || '0';
+      const dCap = (document.getElementById('discCapInput') || {}).value || '3';
+      return `${aCode}_${tf}_${mode}_${threshold}${twoBar}${split}${spill}${capTag}_p${pCap}d${dCap}`;
     }
 
     function openSaveExitModal() {
