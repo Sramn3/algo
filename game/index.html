@@ -1006,9 +1006,17 @@
       togglePlay();
     }
 
+    function buildDefaultSessionName() {
+      const twoBar = document.getElementById('confirm2BarChk') && document.getElementById('confirm2BarChk').checked ? '_2bar' : '';
+      const split = document.getElementById('splitSwapChk') && document.getElementById('splitSwapChk').checked ? '_split' : '';
+      return `${asset}_${tf}_${mode}_${threshold}pct${twoBar}${split}`;
+    }
+
     function openSaveExitModal() {
       stopPlay();
-      document.getElementById('sessionNameInput').value = '';
+      const inp = document.getElementById('sessionNameInput');
+      inp.value = '';
+      inp.placeholder = buildDefaultSessionName();
       document.getElementById('saveExitModal').classList.remove('hidden');
     }
 
@@ -1016,7 +1024,7 @@
       closeModal('saveExitModal');
       if (save) {
         const rawName = (document.getElementById('sessionNameInput').value || '').trim();
-        const defName = `Run ${tf} (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`;
+        const defName = buildDefaultSessionName();
         const nsei = dataset && dataset.bars[barIdx] ? dataset.bars[barIdx].nsei : 1;
         const pv = totalPortfolioValue();
         const finalSI = +getSIValue(pv, nsei).toFixed(4);
